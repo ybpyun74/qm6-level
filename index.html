@@ -1,0 +1,2520 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QM6 SUV 수평계 · 속도계</title>
+<style>
+/*
+  Three distinct worlds:
+  1. White paper clinometer manual with printed protractors
+  2. Brushed aluminum aircraft altimeter panel
+  3. Night-time SUV off-road cockpit instrument cluster (matte charcoal #0B0E11,
+     recessed instrument bezels #13181E, crisp amber/emerald/coral scale ticks)
+  Chosen: #3 — Night-time SUV off-road cockpit cluster, built for Youngbeom's
+  2021 QM6 LPG dashboard phone mount.
+*/
+:root {
+  --bg: #0b0e11;
+  --panel: #13181e;
+  --panel-2: #181f27;
+  --line: #242e38;
+  --text: #eef3f7;
+  --muted: #8a99a8;
+  --safe: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --accent: #38bdf8;
+  --glow: rgba(56, 189, 248, 0.35);
+  --active-color: var(--safe);
+}
+
+/* 4 Screen Layout Modes (Autool X95 style) — use !important so landscape .panel doesn't override */
+#compassPanel { display: none !important; }
+.hwy-bar-wrap { display: none; width: 100%; max-width: 520px; margin: 4px auto 0; }
+.hwy-bar-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1e293b 0%, #38bdf8 30%, #22c55e 56%, #22c55e 66%, #fbbf24 80%, #ef4444 100%);
+  opacity: 0.25;
+  overflow: hidden;
+}
+.hwy-bar-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #22c55e 58%, #fbbf24 82%, #ef4444 100%);
+  box-shadow: 0 0 12px var(--glow);
+  transition: width 0.2s ease;
+}
+.hwy-bar-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.offroad-speed-pill {
+  display: none;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: rgba(9, 12, 16, 0.92);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 14px;
+  align-items: baseline;
+  gap: 4px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+}
+.offroad-speed-pill .osp-num {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 20px;
+  color: #f8fafc;
+  text-shadow: 0 0 10px var(--glow);
+}
+.offroad-speed-pill .osp-unit {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* Mode 1: Default 3:7 Digital Speed + Dual Inclinometer */
+body[data-mode="1"] #compassPanel { display: none !important; }
+
+.hwy-compass {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.hwy-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1 1 auto;
+  gap: 12px;
+}
+body.layout-landscape[data-mode="2"] .hwy-body {
+  flex-direction: row;
+  justify-content: space-evenly;
+  align-items: center;
+}
+body[data-mode="2"] .hwy-compass { display: flex; }
+.hwy-compass svg {
+  width: 148px;
+  height: 148px;
+}
+.hwy-comp-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+/* Mode 2: Highway Cruise HUD */
+body[data-mode="2"] #inclinePanel,
+body[data-mode="2"] #compassPanel { display: none !important; }
+body[data-mode="2"] #ecoLamp { display: none !important; }
+body[data-mode="2"] .cockpit { grid-template-columns: 1fr !important; }
+body[data-mode="2"] .hwy-bar-wrap { display: block; max-width: 390px; }
+body[data-mode="2"] .speed-panel {
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: inset 0 0 42px rgba(14, 165, 233, 0.08);
+}
+body[data-mode="2"] .speed-num { font-size: clamp(104px, 26vw, 152px) !important; }
+body[data-mode="2"] .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+body[data-mode="2"] .metric-val { font-size: 22px !important; }
+
+/* Mode 3: Pro Off-Road Digital HUD (LED segment arcs + center ruler + QM6 specs) */
+#offroadHud { display: none !important; }
+body[data-mode="3"] #speedPanel,
+body[data-mode="3"] #inclinePanel,
+body[data-mode="3"] #compassPanel { display: none !important; }
+body[data-mode="3"] #offroadHud {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 10px 8px;
+  background: radial-gradient(ellipse at 50% 45%, #0c141d 0%, #05070a 72%, #020305 100%);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  box-shadow: inset 0 0 48px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.08);
+}
+body[data-mode="3"] .cockpit { grid-template-columns: 1fr !important; }
+body[data-mode="3"] #offroadHud.warn-alert { border-color: rgba(251, 191, 36, 0.75); box-shadow: inset 0 0 36px rgba(251, 191, 36, 0.14); }
+body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0.9); box-shadow: inset 0 0 46px rgba(239, 68, 68, 0.24); }
+
+.oh-top {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 0 2px;
+  min-height: 36px;
+}
+.oh-top-left {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.oh-top-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.oh-top-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+@media (max-width: 560px) {
+  body:not(.layout-landscape) .oh-top {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 4px;
+  }
+  body:not(.layout-landscape) .oh-top-center {
+    position: static;
+    transform: none;
+  }
+  body:not(.layout-landscape) .oh-top-right {
+    width: 100%;
+    justify-content: center;
+  }
+}
+.mode-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  z-index: 12;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+.mode-btn:active { transform: scale(0.95); background: rgba(56, 189, 248, 0.24); }
+.comp-mode-btn {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+}
+.oh-deg-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  margin-bottom: 2px;
+}
+.oh-deg-unit {
+  font-family: "Barlow Condensed", Pretendard, sans-serif;
+  font-size: clamp(26px, 5.5vw, 34px);
+  font-weight: 800;
+  color: #e2e8f0;
+  line-height: 1;
+}
+.oh-deg-dir {
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  margin-left: 5px;
+  align-self: center;
+  white-space: nowrap;
+}
+@keyframes ohPulseRed {
+  0%, 100% { background: rgba(153, 27, 27, 0.85); border-color: #ef4444; box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+  50% { background: rgba(127, 29, 29, 0.4); border-color: rgba(239, 68, 68, 0.35); box-shadow: none; }
+}
+.oh-alert-banner {
+  display: none;
+  margin: 4px 4px 2px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  border: 1.5px solid transparent;
+  flex: 0 0 auto;
+}
+.oh-alert-banner.warn {
+  display: block;
+  background: rgba(120, 53, 15, 0.65);
+  border-color: #facc15;
+  color: #fef08a;
+}
+.oh-alert-banner.danger {
+  display: block;
+  color: #fecaca;
+  animation: ohPulseRed 0.65s ease-in-out infinite;
+}
+
+.oh-speed-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  background: rgba(10, 15, 22, 0.9);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 999px;
+  padding: 4px 16px;
+}
+.oh-speed-num {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 26px;
+  color: #f8fafc;
+  text-shadow: 0 0 12px var(--glow);
+  line-height: 1;
+}
+.oh-speed-unit { font-size: 11px; font-weight: 800; color: var(--accent); }
+.oh-spec-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid #243041;
+  border-radius: 999px;
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+.oh-spec-pill b { color: #fde047; }
+
+.oh-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 56px 1fr;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 480px) {
+  body:not(.layout-landscape) .oh-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto 1fr;
+    gap: 6px;
+  }
+  body:not(.layout-landscape) .oh-ruler-col {
+    display: none;
+  }
+  body:not(.layout-landscape) .oh-gauge-svg {
+    max-width: 290px !important;
+  }
+}
+
+.oh-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 100%;
+}
+.oh-deg-top {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: clamp(44px, 10vw, 60px);
+  line-height: 1;
+  color: #e2f9ea;
+  text-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.oh-gauge-svg {
+  width: 100%;
+  max-width: 315px;
+  height: auto;
+  display: block;
+}
+.oh-lbl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.oh-lbl {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #e2e8f0;
+}
+.oh-state {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+.oh-state.warn { background: rgba(251, 191, 36, 0.22); color: #fef08a; border-color: rgba(251, 191, 36, 0.65); }
+.oh-state.danger { background: rgba(239, 68, 68, 0.28); color: #fecaca; border-color: rgba(239, 68, 68, 0.8); }
+
+.oh-ruler-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.oh-ruler-svg {
+  width: 64px;
+  height: 100%;
+  max-height: 230px;
+  display: block;
+}
+
+.oh-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 5px 6px 0;
+  border-top: 1px solid #1e293b;
+  font-size: 12px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.oh-bottom b { color: #f8fafc; }
+.oh-limit-warn { color: #fde047; }
+.oh-limit-ok { color: #4ade80; }
+body.layout-landscape[data-mode="3"] .oh-gauge-svg { max-width: 300px; }
+body.layout-landscape[data-mode="3"] .oh-deg-top { font-size: 46px; }
+body.layout-landscape[data-mode="3"] .oh-main { grid-template-columns: 1fr 64px 1fr; }
+
+/* Mode 4: Electronic Compass + GPS Driving Info */
+body[data-mode="4"] #inclinePanel,
+body[data-mode="4"] #speedPanel { display: none !important; }
+body[data-mode="4"] #compassPanel { display: flex !important; flex: 1 1 auto; }
+body[data-mode="4"] .cockpit { grid-template-columns: 1fr !important; }
+.compass-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+}
+body.layout-landscape .compass-wrap {
+  flex-direction: row;
+  justify-content: space-evenly;
+}
+.compass-svg {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1 / 1;
+}
+.compass-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(110px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+.c-box {
+  background: rgba(11, 14, 17, 0.72);
+  border: 1px solid #1f2832;
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.c-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+.c-val {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 26px;
+  color: var(--text);
+  margin-top: 4px;
+}
+.c-unit { font-size: 11px; color: var(--accent); margin-left: 3px; font-family: Pretendard, sans-serif; }
+
+/* 4 Selectable Cockpit Color Modes */
+body[data-theme="blue"] {
+  --bg: #060b14;
+  --panel: #0d1624;
+  --panel-2: #111d30;
+  --line: #1e3250;
+  --safe: #38bdf8;
+  --accent: #7dd3fc;
+  --glow: rgba(56, 189, 248, 0.55);
+}
+body[data-theme="amber"] {
+  --bg: #0c0905;
+  --panel: #171109;
+  --panel-2: #1f170c;
+  --line: #3a2a14;
+  --safe: #f59e0b;
+  --accent: #fbbf24;
+  --glow: rgba(245, 158, 11, 0.5);
+}
+body[data-theme="red"] {
+  --bg: #090506;
+  --panel: #150b0d;
+  --panel-2: #1d0f12;
+  --line: #3b1c22;
+  --safe: #fb7185;
+  --accent: #f43f5e;
+  --glow: rgba(244, 63, 94, 0.5);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  padding: 6px 10px calc(10px + env(safe-area-inset-bottom));
+}
+
+body.hud-mode .cockpit {
+  transform: scaleX(-1);
+}
+
+.shell {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.title-wrap {
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.subtitle {
+  display: none;
+}
+
+.status-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4b5563;
+}
+
+.pill.on { color: #d1fae5; border-color: rgba(52,211,153,0.45); }
+.pill.on .dot { background: var(--safe); box-shadow: 0 0 8px var(--safe); }
+.pill.warn { color: #fef3c7; border-color: rgba(251,191,36,0.5); }
+.pill.warn .dot { background: var(--warn); }
+.pill.err { color: #fee2e2; border-color: rgba(248,113,113,0.5); }
+.pill.err .dot { background: var(--danger); }
+
+.cockpit {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+#speedPanel { order: 1; }
+#inclinePanel { order: 2; }
+
+/* Full-screen widescreen cockpit chrome toggle */
+.chrome-bar {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 14px 12px;
+  background: rgba(7, 10, 13, 0.86);
+  backdrop-filter: blur(8px);
+}
+body.show-menu .chrome-bar {
+  display: flex;
+}
+body.layout-landscape .chrome-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  justify-content: center;
+  padding: 18px 24px;
+}
+
+.tap-hint {
+  position: fixed;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 10;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(138, 153, 168, 0.65);
+  background: rgba(19, 24, 30, 0.65);
+  border: 1px solid rgba(36, 46, 56, 0.7);
+  padding: 4px 9px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+body.layout-landscape .tap-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+}
+body.show-menu .tap-hint { display: none; }
+
+.menu-close {
+  align-self: flex-end;
+  margin-top: 10px;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1f2937;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* Portrait default: huge clean full-screen gauges */
+body {
+  padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(56, 189, 248, 0.08), transparent 55%),
+    radial-gradient(ellipse at 85% 95%, rgba(52, 211, 153, 0.06), transparent 50%),
+    var(--bg);
+}
+.shell {
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.cockpit {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#speedPanel { order: 1; }
+#inclinePanel { order: 2; }
+.speed-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.speed-arc-wrap {
+  max-width: 300px;
+  margin: auto;
+}
+.speed-num {
+  font-size: clamp(62px, 15vw, 80px);
+}
+.speed-readout {
+  padding-top: 34px;
+}
+.speed-unit {
+  font-size: 12px;
+  margin-top: 12px;
+}
+.gps-sub {
+  font-size: 11px;
+  margin-top: 5px;
+}
+.metric {
+  padding: 8px 4px;
+}
+.metric-val {
+  font-size: 20px;
+}
+.dial-card {
+  padding: 12px 10px;
+  justify-content: space-evenly;
+  gap: 10px;
+}
+.dial-svg {
+  max-width: 164px;
+}
+.deg-num {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.03em;
+}
+.deg-dir {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* True 90-degree rotated widescreen landscape cockpit */
+body.layout-landscape {
+  overflow: hidden;
+  padding: 0;
+  height: 100dvh;
+}
+body.layout-landscape .shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100vw;
+  max-width: none;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  transform: translate(-50%, -50%) rotate(90deg);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+body.layout-landscape .cockpit {
+  grid-template-columns: 3fr 7fr;
+  align-items: stretch;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body.layout-landscape .panel {
+  padding: 10px 10px;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+body.layout-landscape .speed-arc-wrap {
+  max-width: 100%;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.layout-landscape .speed-num {
+  font-size: 62px !important;
+}
+body.layout-landscape .speed-readout {
+  padding-top: 0;
+}
+body.layout-landscape .speed-unit {
+  font-size: 10px !important;
+  margin-top: 8px !important;
+  white-space: nowrap;
+}
+body.layout-landscape .gps-sub {
+  font-size: 10px !important;
+}
+body.layout-landscape .metrics-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+  gap: 5px;
+}
+body.layout-landscape .metric {
+  padding: 5px 2px;
+}
+body.layout-landscape .metric-val {
+  font-size: 16px;
+}
+body.layout-landscape .incline-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
+  align-items: stretch;
+}
+body.layout-landscape .dial-card {
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 6px;
+}
+body.layout-landscape .dial-svg {
+  width: 100%;
+  max-width: 225px;
+  margin: 0 auto;
+  flex: 0 0 auto;
+}
+body.layout-landscape .deg-num {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 22px;
+}
+body.layout-landscape .deg-dir {
+  font-size: 12px;
+  margin-top: 2px;
+}
+body.layout-landscape .bubble-bar {
+  margin-top: 4px;
+}
+
+/* Eco lamp */
+.eco-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #0d1217;
+  border: 1px solid #26313d;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.eco-bulb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #374151;
+  flex-shrink: 0;
+}
+.eco-lamp.eco-good {
+  color: #bbf7d0;
+  border-color: rgba(34,197,94,0.65);
+  background: rgba(20,83,45,0.45);
+}
+.eco-lamp.eco-good .eco-bulb {
+  background: #22c55e;
+  box-shadow: 0 0 10px #22c55e, 0 0 18px rgba(34,197,94,0.6);
+}
+.eco-lamp.eco-mid {
+  color: #fef3c7;
+  border-color: rgba(251,191,36,0.55);
+  background: rgba(120,53,15,0.35);
+}
+.eco-lamp.eco-mid .eco-bulb {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251,191,36,0.6);
+}
+@keyframes ecoBlinkRed {
+  0%, 100% { opacity: 1; box-shadow: 0 0 14px #ef4444, 0 0 24px rgba(239,68,68,0.85); }
+  50% { opacity: 0.25; box-shadow: 0 0 3px #ef4444; }
+}
+@keyframes ecoBorderBlink {
+  0%, 100% { border-color: rgba(239,68,68,0.9); background: rgba(127,29,29,0.55); }
+  50% { border-color: rgba(239,68,68,0.3); background: rgba(127,29,29,0.18); }
+}
+.eco-lamp.eco-bad {
+  color: #fecaca;
+  animation: ecoBorderBlink 0.7s ease-in-out infinite;
+}
+.eco-lamp.eco-bad .eco-bulb {
+  background: #ef4444;
+  animation: ecoBlinkRed 0.7s ease-in-out infinite;
+}
+
+.panel {
+  background: linear-gradient(160deg, rgba(26, 34, 45, 0.88) 0%, rgba(12, 16, 22, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 22px;
+  padding: 12px 14px;
+  min-width: 0;
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.panel.danger-alert {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px rgba(248,113,113,0.4), inset 0 0 28px rgba(248,113,113,0.14);
+}
+
+.panel.warn-alert {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px rgba(251,191,36,0.35), inset 0 0 22px rgba(251,191,36,0.1);
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.speed-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.speed-arc-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 245px;
+  margin: 0 auto;
+}
+
+.speed-arc-wrap svg {
+  width: 100%;
+  display: block;
+}
+
+.speed-readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 32px;
+  pointer-events: none;
+}
+
+.speed-num {
+  font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
+  font-size: clamp(60px, 15vw, 82px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+  text-shadow: 0 0 18px var(--glow);
+}
+
+.speed-unit {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 12px;
+  letter-spacing: 0.1em;
+}
+
+.gps-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.metric {
+  background: rgba(7, 10, 14, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-radius: 14px;
+  padding: 7px 4px;
+  text-align: center;
+  min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.metric-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+
+.metric-val {
+  font-family: "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metric-unit {
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 2px;
+  font-weight: 600;
+}
+
+.incline-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  height: 100%;
+}
+
+@media (max-width: 440px) {
+  .incline-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .panel { padding: 8px 9px; }
+  .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.dial-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(11, 14, 17, 0.6);
+  border: 1px solid #1f2832;
+  border-radius: 12px;
+  padding: 8px 7px;
+}
+
+.dial-label {
+  display: none;
+}
+
+.dial-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 16px;
+  padding: 4px 2px;
+  gap: 5px;
+}
+
+.badge-state {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(52,211,153,0.14);
+  color: var(--safe);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dial-svg {
+  width: 100%;
+  max-width: 132px;
+  aspect-ratio: 1 / 1;
+  display: block;
+}
+
+.deg-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.deg-num {
+  font-family: "Barlow Condensed", Pretendard, sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.deg-dir {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.badge-state.warn { background: rgba(251,191,36,0.16); color: var(--warn); }
+.badge-state.danger { background: rgba(248,113,113,0.18); color: var(--danger); }
+
+.bubble-bar {
+  width: 82%;
+  height: 7px;
+  background: linear-gradient(180deg, #06090c 0%, #151c24 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  position: relative;
+  margin-top: 6px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.bubble-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255,255,255,0.28);
+  transform: translateX(-50%);
+}
+
+.bubble-dot {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 18px;
+  border-radius: 999px;
+  background: var(--safe);
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 0 8px rgba(52,211,153,0.7);
+  transition: left 0.08s linear, background-color 0.15s ease;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-top: 0;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 7px;
+  border-radius: 10px;
+  cursor: pointer;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  border-color: #34d399;
+  color: #03150e;
+  flex: 1.7 1 auto;
+}
+
+.btn-primary.running {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  border-color: #38bdf8;
+  color: #04131c;
+}
+
+.btn.active {
+  border-color: var(--accent);
+  background: rgba(56,189,248,0.16);
+  color: #e0f2fe;
+}
+
+.mount-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.mount-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip.active {
+  background: rgba(52,211,153,0.16);
+  border-color: rgba(52,211,153,0.6);
+  color: #d1fae5;
+}
+
+.notice {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.notice strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="chrome-bar" id="chromeBar">
+    <div class="topbar">
+      <div class="title-wrap">
+        <div class="title">🚙 QM6 수평계 · 속도계</div>
+        <div class="subtitle" id="subText">안전 0~14° · 주의 15~24° · 위험 25° 이상</div>
+      </div>
+      <div class="status-pills">
+        <div class="pill" id="tiltPill"><span class="dot"></span><span id="tiltStatus">기울기 대기</span></div>
+        <div class="pill" id="gpsPill"><span class="dot"></span><span id="gpsStatus">GPS 대기</span></div>
+      </div>
+    </div>
+
+    <div class="controls" style="margin-top:6px;margin-bottom:8px;">
+      <button class="btn btn-primary" id="startBtn">▶ 시작</button>
+      <button class="btn" id="zeroBtn">0점</button>
+      <button class="btn" id="layoutBtn">세로</button>
+      <button class="btn" id="resetBtn">초기화</button>
+      <button class="btn" id="demoBtn">데모</button>
+    </div>
+
+    <div class="mount-bar" style="margin-top:0;margin-bottom:8px;">
+      <span class="mount-label">연비</span>
+      <button class="chip active" data-eco="national">국도 60~80</button>
+      <button class="chip" data-eco="highway">고속 90~105</button>
+    </div>
+
+    <div class="mount-bar" style="margin-top:0;margin-bottom:8px;">
+      <span class="mount-label">구성</span>
+      <button class="chip active" data-mode-btn="1">1.기본</button>
+      <button class="chip" data-mode-btn="2">2.고속도로</button>
+      <button class="chip" data-mode-btn="3">3.오프로드</button>
+      <button class="chip" data-mode-btn="4">4.나침반</button>
+    </div>
+
+    <div class="mount-bar" style="margin-top:0;margin-bottom:8px;">
+      <span class="mount-label">화면</span>
+      <button class="chip active" data-theme-btn="green">그린</button>
+      <button class="chip" data-theme-btn="blue">블루</button>
+      <button class="chip" data-theme-btn="amber">앰버</button>
+      <button class="chip" data-theme-btn="red">레드</button>
+    </div>
+
+    <div class="notice" id="noticeBox">
+      <strong>사용 안내:</strong> 피클 앱 내에서는 기울기 센서가 막혀 있어, <strong>실제 주행 시 GPS(고도 변화 · 방향 회전)</strong>로 앞뒤 경사와 좌우 코너링 쏠림을 계산해 보여줍니다. 사용량은 <strong>0%</strong>예요!
+    </div>
+    <button class="menu-close" id="menuCloseBtn">닫기 · 계기판 보기</button>
+  </div>
+
+  <div class="cockpit" id="cockpit">
+    <!-- Left: Speedometer -->
+    <section class="panel speed-panel" id="speedPanel">
+      <div class="panel-head">
+        <button type="button" class="mode-btn" id="modeBtnSpeed">⚙ 모드</button>
+        <div class="eco-lamp" id="ecoLamp"><span class="eco-bulb"></span><span id="ecoText">연비 대기</span></div>
+      </div>
+
+      <div class="hwy-body">
+        <div class="speed-arc-wrap" style="max-width:none;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1 1 auto;">
+          <div class="speed-readout" style="position:static;padding:0;pointer-events:auto;">
+            <div class="speed-num" id="speedVal" style="font-size:clamp(84px,22vw,116px);line-height:1;">0</div>
+            <div class="speed-unit" style="margin-top:10px;font-size:13px;">KM / H · <span id="headingText">방위 --</span></div>
+            <div class="gps-sub" id="gpsAcc" style="margin-top:5px;">시작 버튼을 눌러 연동</div>
+          </div>
+          <div class="hwy-bar-wrap">
+            <div class="hwy-bar-track" style="position:relative;"></div>
+            <div style="position:relative;height:12px;margin-top:-12px;">
+              <div class="hwy-bar-fill" id="hwyBarFill"></div>
+            </div>
+            <div class="hwy-bar-scale"><span>0</span><span>40</span><span>80</span><span style="color:#22c55e">90~105</span><span>120</span><span>160</span></div>
+          </div>
+        </div>
+        <div class="hwy-compass">
+          <svg viewBox="0 0 220 220" aria-label="고속도로 미니 나침반">
+            <defs>
+              <radialGradient id="hwyCompGrad" cx="50%" cy="42%" r="62%">
+                <stop offset="0%" stop-color="#1b2633"/>
+                <stop offset="100%" stop-color="#06080b"/>
+              </radialGradient>
+            </defs>
+            <circle cx="110" cy="110" r="102" fill="#090c10" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2.5"/>
+            <circle cx="110" cy="110" r="95" fill="url(#hwyCompGrad)" stroke="#1e293b" stroke-width="1.5"/>
+            <g id="hwyCompassRose" transform="rotate(0 110 110)">
+              <text x="110" y="34" fill="#ef4444" font-size="18" font-weight="900" text-anchor="middle">N</text>
+              <text x="110" y="198" fill="#cbd5e1" font-size="15" font-weight="800" text-anchor="middle">S</text>
+              <text x="190" y="116" fill="#cbd5e1" font-size="15" font-weight="800" text-anchor="middle">E</text>
+              <text x="30" y="116" fill="#cbd5e1" font-size="15" font-weight="800" text-anchor="middle">W</text>
+            </g>
+            <polygon points="110,58 100,112 110,104 120,112" fill="#ef4444"/>
+            <polygon points="110,162 100,108 110,116 120,108" fill="#475569"/>
+            <circle cx="110" cy="110" r="7" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
+            <polygon points="110,15 104,6 116,6" fill="#38bdf8"/>
+          </svg>
+          <div class="hwy-comp-lbl" id="hwyCompLbl">--</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">최고 속도</div>
+          <div class="metric-val"><span id="maxSpeedVal">0</span><span class="metric-unit">km/h</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">주행 거리</div>
+          <div class="metric-val"><span id="distVal">0.0</span><span class="metric-unit">km</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">고도</div>
+          <div class="metric-val"><span id="altVal">--</span><span class="metric-unit">m</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">최대 기울기</div>
+          <div class="metric-val"><span id="maxTiltVal">0</span><span class="metric-unit">°</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mode 3: Pro Off-Road Digital Inclinometer HUD (LED arcs + QM6 limits) -->
+    <section class="panel" id="offroadHud">
+      <div class="oh-top">
+        <div class="oh-top-left">
+          <button type="button" class="mode-btn" id="modeBtnOffroad">≡ 모드</button>
+        </div>
+        <div class="oh-top-center">
+          <div class="oh-speed-chip">
+            <span class="oh-speed-num" id="ohSpeed">0</span>
+            <span class="oh-speed-unit">KM/H</span>
+          </div>
+        </div>
+        <div class="oh-top-right">
+          <div class="oh-spec-pill">QM6 · 접근 <b>19°</b> · 이탈 <b>26°</b> · 지상고 <b>190mm</b></div>
+        </div>
+      </div>
+
+      <div class="oh-alert-banner" id="ohAlertBanner"></div>
+
+      <div class="oh-main">
+        <!-- Left: ROLL -->
+        <div class="oh-gauge">
+          <div class="oh-deg-row">
+            <span class="oh-deg-top" id="ohRollDeg">00</span>
+            <span class="oh-deg-unit" id="ohRollUnit">°</span>
+            <span class="oh-deg-dir" id="ohRollDir">수평</span>
+          </div>
+          <svg class="oh-gauge-svg" viewBox="0 0 260 190" aria-label="오프로드 좌우 롤 계기판">
+            <g id="ohRollLedL"></g>
+            <g id="ohRollLedR"></g>
+            <g id="ohRollTicks"></g>
+            <!-- Outer white bezel circle -->
+            <circle cx="130" cy="98" r="56" fill="#070a0e" stroke="#e2e8f0" stroke-width="3"/>
+            <circle cx="130" cy="98" r="50" fill="none" stroke="#1e293b" stroke-width="1"/>
+            <!-- Reference horizontal red ticks inside -->
+            <line x1="74" y1="98" x2="84" y2="98" stroke="#ef4444" stroke-width="2.2"/>
+            <line x1="176" y1="98" x2="186" y2="98" stroke="#ef4444" stroke-width="2.2"/>
+            <!-- Rear SUV silhouette rotates -->
+            <g id="ohRollCar" transform="rotate(0 130 98)">
+              <line x1="106" y1="68" x2="154" y2="68" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+              <path class="oh-car-stroke" d="M 92 114 Q 92 96 99 91 L 106 75 Q 109 70 115 70 L 145 70 Q 151 70 154 75 L 161 91 Q 168 96 168 114 Q 168 119 162 119 L 98 119 Q 92 119 92 114 Z" fill="#111827" stroke="#f8fafc" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M 108 76 L 152 76 L 157 89 L 103 89 Z" fill="#06090e" stroke="#64748b" stroke-width="1.2"/>
+              <line x1="97" y1="97" x2="120" y2="97" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+              <line x1="140" y1="97" x2="163" y2="97" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+              <rect x="114" y="110" width="32" height="4" rx="2" fill="#94a3b8"/>
+              <rect x="95" y="116" width="14" height="12" rx="3" fill="#0b0f14" stroke="#e2e8f0" stroke-width="1.8"/>
+              <rect x="151" y="116" width="14" height="12" rx="3" fill="#0b0f14" stroke="#e2e8f0" stroke-width="1.8"/>
+            </g>
+          </svg>
+          <div class="oh-lbl-row">
+            <span class="oh-lbl">ROLL</span>
+            <span class="oh-state" id="ohRollState">안전</span>
+          </div>
+        </div>
+
+        <!-- Center: Vertical Degree Ruler -->
+        <div class="oh-ruler-col">
+          <svg class="oh-ruler-svg" viewBox="0 0 60 220" aria-label="중앙 각도 눈금자">
+            <g id="ohRulerTicks"></g>
+            <!-- Left pointer = ROLL -->
+            <polygon id="ohRollPtr" points="8,110 0,104 0,116" fill="#ef4444"/>
+            <!-- Right pointer = PITCH -->
+            <polygon id="ohPitchPtr" points="52,110 60,104 60,116" fill="#ef4444"/>
+          </svg>
+        </div>
+
+        <!-- Right: PITCH -->
+        <div class="oh-gauge">
+          <div class="oh-deg-row">
+            <span class="oh-deg-top" id="ohPitchDeg">00</span>
+            <span class="oh-deg-unit" id="ohPitchUnit">°</span>
+            <span class="oh-deg-dir" id="ohPitchDir">평지</span>
+          </div>
+          <svg class="oh-gauge-svg" viewBox="0 0 260 190" aria-label="오프로드 앞뒤 피치 계기판">
+            <g id="ohPitchLedL"></g>
+            <g id="ohPitchLedR"></g>
+            <g id="ohPitchTicks"></g>
+            <circle cx="130" cy="98" r="56" fill="#070a0e" stroke="#e2e8f0" stroke-width="3"/>
+            <circle cx="130" cy="98" r="50" fill="none" stroke="#1e293b" stroke-width="1"/>
+            <line x1="74" y1="98" x2="84" y2="98" stroke="#ef4444" stroke-width="2.2"/>
+            <line x1="176" y1="98" x2="186" y2="98" stroke="#ef4444" stroke-width="2.2"/>
+            <!-- Side SUV silhouette rotates -->
+            <g id="ohPitchCar" transform="rotate(0 130 98)">
+              <line x1="124" y1="68" x2="160" y2="68" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+              <path class="oh-car-stroke" d="M 86 112 L 86 98 Q 88 92 96 90 L 114 88 L 125 74 Q 128 70 134 70 L 160 70 Q 166 70 169 77 L 173 91 Q 176 96 176 112 Q 176 115 171 115 L 91 115 Q 86 115 86 112 Z" fill="#111827" stroke="#f8fafc" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M 118 88 L 127 76 L 145 76 L 145 90 Z" fill="#06090e" stroke="#64748b" stroke-width="1.2"/>
+              <path d="M 148 76 L 162 76 L 168 90 L 148 90 Z" fill="#06090e" stroke="#64748b" stroke-width="1.2"/>
+              <path d="M 86 96 L 94 96 L 94 102 L 86 102" fill="none" stroke="#fde047" stroke-width="2.2"/>
+              <rect x="170" y="95" width="5" height="5" rx="1.5" fill="#ef4444"/>
+              <circle cx="107" cy="115" r="10.5" fill="#0b0f14" stroke="#e2e8f0" stroke-width="2.2"/>
+              <circle cx="107" cy="115" r="3.5" fill="#94a3b8"/>
+              <circle cx="155" cy="115" r="10.5" fill="#0b0f14" stroke="#e2e8f0" stroke-width="2.2"/>
+              <circle cx="155" cy="115" r="3.5" fill="#94a3b8"/>
+            </g>
+          </svg>
+          <div class="oh-lbl-row">
+            <span class="oh-lbl">PITCH</span>
+            <span class="oh-state" id="ohPitchState">평지</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="oh-bottom">
+        <span>사전경고 · 좌우 <b class="oh-limit-warn">12°/16°</b></span>
+        <span>오르막 <b class="oh-limit-warn">12°/16°</b> (한계 19°)</span>
+        <span>고도 <b id="ohAlt">--</b>m</span>
+      </div>
+    </section>
+
+    <!-- Mode 4: Electronic Compass & GPS Driving Panel -->
+    <section class="panel compass-panel" id="compassPanel">
+      <button type="button" class="mode-btn comp-mode-btn" id="modeBtnCompass">⚙ 모드</button>
+      <div class="compass-wrap">
+        <svg class="compass-svg" viewBox="0 0 220 220" aria-label="전자 나침반">
+          <defs>
+            <radialGradient id="compGrad" cx="50%" cy="42%" r="62%">
+              <stop offset="0%" stop-color="#1b2633"/>
+              <stop offset="72%" stop-color="#0d1218"/>
+              <stop offset="100%" stop-color="#06080b"/>
+            </radialGradient>
+            <linearGradient id="compGlare" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+              <stop offset="52%" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="110" cy="110" r="104" fill="#090c10" stroke="#334155" stroke-width="2.5"/>
+          <circle cx="110" cy="110" r="97" fill="url(#compGrad)" stroke="#1e293b" stroke-width="1.5"/>
+          <circle cx="110" cy="110" r="76" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 4"/>
+          <g id="compassTicks"></g>
+          <g id="compassRose" transform="rotate(0 110 110)">
+            <text x="110" y="34" fill="#ef4444" font-size="17" font-weight="900" text-anchor="middle">N</text>
+            <text x="110" y="198" fill="#cbd5e1" font-size="14" font-weight="800" text-anchor="middle">S</text>
+            <text x="190" y="115" fill="#cbd5e1" font-size="14" font-weight="800" text-anchor="middle">E</text>
+            <text x="30" y="115" fill="#cbd5e1" font-size="14" font-weight="800" text-anchor="middle">W</text>
+            <text x="164" y="59" fill="#64748b" font-size="9" font-weight="700" text-anchor="middle">NE</text>
+            <text x="164" y="169" fill="#64748b" font-size="9" font-weight="700" text-anchor="middle">SE</text>
+            <text x="56" y="169" fill="#64748b" font-size="9" font-weight="700" text-anchor="middle">SW</text>
+            <text x="56" y="59" fill="#64748b" font-size="9" font-weight="700" text-anchor="middle">NW</text>
+          </g>
+          <!-- Center 3D compass needle -->
+          <polygon points="110,56 99,112 110,103 121,112" fill="#ef4444"/>
+          <polygon points="110,164 99,108 110,117 121,108" fill="#475569"/>
+          <circle cx="110" cy="110" r="8" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
+          <path d="M 28 96 A 84 84 0 0 1 192 96 Q 110 116 28 96 Z" fill="url(#compGlare)" pointer-events="none"/>
+          <polygon points="110,15 104,6 116,6" fill="#38bdf8"/>
+        </svg>
+        <div class="compass-info">
+          <div class="c-box"><div class="c-lbl">현재 속도</div><div class="c-val"><span id="cSpeed">0</span><span class="c-unit">km/h</span></div></div>
+          <div class="c-box"><div class="c-lbl">현재 시각</div><div class="c-val" id="cClock">--:--</div></div>
+          <div class="c-box"><div class="c-lbl">고도</div><div class="c-val"><span id="cAlt">--</span><span class="c-unit">m</span></div></div>
+          <div class="c-box"><div class="c-lbl">주행 거리</div><div class="c-val"><span id="cDist">0.0</span><span class="c-unit">km</span></div></div>
+          <div class="c-box"><div class="c-lbl">좌우 / 앞뒤</div><div class="c-val" style="font-size:18px;" id="cTilt">0° / 0°</div></div>
+          <div class="c-box"><div class="c-lbl">진행 방위</div><div class="c-val" style="font-size:16px;font-family:Pretendard,sans-serif;font-weight:800;" id="cHeading">--</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Inclinometer (Roll & Pitch) -->
+    <section class="panel" id="inclinePanel">
+      <div class="offroad-speed-pill" id="offroadSpeedPill">
+        <span class="osp-num" id="offroadSpeedNum">0</span>
+        <span class="osp-unit">km/h</span>
+      </div>
+      <div class="panel-head">
+        <span class="panel-title">SUV 수평계</span>
+        <span class="panel-title" id="calibBadge">0점: 기본값</span>
+      </div>
+
+      <div class="incline-grid">
+        <!-- ROLL -->
+        <div class="dial-card" id="rollCard">
+          <div class="dial-label">
+            <span>좌우 기울기</span>
+            <span class="badge-state" id="rollBadge">수평</span>
+          </div>
+          <svg class="dial-svg" viewBox="0 0 220 220" aria-label="좌우 기울기 계기판">
+            <defs>
+              <radialGradient id="dialGradR" cx="50%" cy="42%" r="62%">
+                <stop offset="0%" stop-color="#18222d"/>
+                <stop offset="72%" stop-color="#0d1218"/>
+                <stop offset="100%" stop-color="#070a0d"/>
+              </radialGradient>
+              <linearGradient id="glassGlareR" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+                <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer machined bezel -->
+            <circle cx="110" cy="110" r="103" fill="#090c10" stroke="#334155" stroke-width="2"/>
+            <circle cx="110" cy="110" r="97" fill="url(#dialGradR)" stroke="#1e293b" stroke-width="2"/>
+            <circle cx="110" cy="110" r="88" fill="none" stroke="#1e293b" stroke-width="1"/>
+            <!-- Warn/Danger colored zone arcs (left & right) -->
+            <path d="M 28 76 A 88 88 0 0 1 39 56" fill="none" stroke="rgba(251,191,36,0.55)" stroke-width="4.5"/>
+            <path d="M 22 110 A 88 88 0 0 1 28 76" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <path d="M 181 56 A 88 88 0 0 1 192 76" fill="none" stroke="rgba(251,191,36,0.55)" stroke-width="4.5"/>
+            <path d="M 192 76 A 88 88 0 0 1 198 110" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <path d="M 22 110 A 88 88 0 0 0 28 144" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <path d="M 198 110 A 88 88 0 0 1 192 144" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <!-- Angle numerals like Autool X95 -->
+            <text x="110" y="34" fill="#cbd5e1" font-size="9" font-weight="700" text-anchor="middle">0°</text>
+            <text x="58" y="48" fill="#fbbf24" font-size="8" font-weight="700" text-anchor="middle">30°</text>
+            <text x="162" y="48" fill="#fbbf24" font-size="8" font-weight="700" text-anchor="middle">30°</text>
+            <line x1="110" y1="38" x2="110" y2="196" stroke="#1e293b" stroke-width="1"/>
+            <g id="rollTicks"></g>
+            <!-- Ground line -->
+            <line x1="40" y1="145" x2="180" y2="145" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Rear SUV silhouette (refined QM6 signature) rotates -->
+            <g id="rollCar" transform="rotate(0 110 110)">
+              <ellipse cx="110" cy="144" rx="52" ry="4" fill="#000000" opacity="0.48"/>
+              <!-- Roof rack -->
+              <line x1="82" y1="71" x2="138" y2="71" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+              <!-- Body shell -->
+              <path class="theme-stroke" d="M 62 126 Q 62 104 70 98 L 80 79 Q 84 73 91 73 L 129 73 Q 136 73 140 79 L 150 98 Q 158 104 158 126 Q 158 132 150 132 L 70 132 Q 62 132 62 126 Z" fill="#17202b" stroke="#34d399" stroke-width="2.2" stroke-linejoin="round"/>
+              <!-- Tinted rear windshield -->
+              <path d="M 83 80 L 137 80 L 143 96 L 77 96 Z" fill="#091019"/>
+              <path d="M 86 82 L 106 82 L 96 94 L 81 94 Z" fill="#ffffff" opacity="0.06"/>
+              <!-- QM6 wide LED signature tail lights -->
+              <path d="M 67 104 L 98 104 L 98 109 L 67 109 Z" fill="#ef4444" rx="2"/>
+              <path d="M 153 104 L 122 104 L 122 109 L 153 109 Z" fill="#ef4444" rx="2"/>
+              <circle cx="110" cy="106.5" r="3" fill="#cbd5e1" opacity="0.8"/>
+              <!-- Brushed skid plate -->
+              <rect x="86" y="123" width="48" height="4.5" rx="2.2" fill="#64748b"/>
+              <!-- Rear wheels -->
+              <rect x="66" y="129" width="18" height="15" rx="4" fill="#070a0d" stroke="#64748b" stroke-width="1.6"/>
+              <rect x="136" y="129" width="18" height="15" rx="4" fill="#070a0d" stroke="#64748b" stroke-width="1.6"/>
+              <!-- Moving top needle -->
+              <line class="theme-stroke" x1="110" y1="19" x2="110" y2="30" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <!-- Fixed red center reference line + side triangles -->
+            <line x1="18" y1="110" x2="202" y2="110" stroke="#ef4444" stroke-width="2.2" opacity="0.92"/>
+            <polygon points="15,110 25,105 25,115" fill="#ef4444"/>
+            <polygon points="205,110 195,105 195,115" fill="#ef4444"/>
+            <!-- Subtle glass glare -->
+            <path d="M 28 96 A 84 84 0 0 1 192 96 Q 110 116 28 96 Z" fill="url(#glassGlareR)" pointer-events="none"/>
+            <!-- Fixed top center marker -->
+            <polygon points="110,16 105,8 115,8" fill="#f8fafc"/>
+          </svg>
+          <div class="deg-readout">
+            <span class="deg-num" id="rollDeg" style="color:var(--safe)">0.0°</span>
+          </div>
+          <div class="deg-dir" id="rollDir">수평 유지</div>
+          <div class="bubble-bar"><div class="bubble-center"></div><div class="bubble-dot" id="rollBubble"></div></div>
+        </div>
+
+        <!-- PITCH -->
+        <div class="dial-card" id="pitchCard">
+          <div class="dial-label">
+            <span>앞뒤 경사</span>
+            <span class="badge-state" id="pitchBadge">평지</span>
+          </div>
+          <svg class="dial-svg" viewBox="0 0 220 220" aria-label="앞뒤 경사 계기판">
+            <defs>
+              <radialGradient id="dialGradP" cx="50%" cy="42%" r="62%">
+                <stop offset="0%" stop-color="#18222d"/>
+                <stop offset="72%" stop-color="#0d1218"/>
+                <stop offset="100%" stop-color="#070a0d"/>
+              </radialGradient>
+              <linearGradient id="glassGlareP" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+                <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer machined bezel -->
+            <circle cx="110" cy="110" r="103" fill="#090c10" stroke="#334155" stroke-width="2"/>
+            <circle cx="110" cy="110" r="97" fill="url(#dialGradP)" stroke="#1e293b" stroke-width="2"/>
+            <circle cx="110" cy="110" r="88" fill="none" stroke="#1e293b" stroke-width="1"/>
+            <!-- Warn/Danger colored zone arcs -->
+            <path d="M 28 76 A 88 88 0 0 1 39 56" fill="none" stroke="rgba(251,191,36,0.55)" stroke-width="4.5"/>
+            <path d="M 22 110 A 88 88 0 0 1 28 76" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <path d="M 181 56 A 88 88 0 0 1 192 76" fill="none" stroke="rgba(251,191,36,0.55)" stroke-width="4.5"/>
+            <path d="M 192 76 A 88 88 0 0 1 198 110" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <path d="M 22 110 A 88 88 0 0 0 28 144" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <path d="M 198 110 A 88 88 0 0 1 192 144" fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="4.5"/>
+            <text x="110" y="34" fill="#cbd5e1" font-size="9" font-weight="700" text-anchor="middle">0°</text>
+            <text x="58" y="48" fill="#fbbf24" font-size="8" font-weight="700" text-anchor="middle">30°</text>
+            <text x="162" y="48" fill="#fbbf24" font-size="8" font-weight="700" text-anchor="middle">30°</text>
+            <line x1="110" y1="38" x2="110" y2="196" stroke="#1e293b" stroke-width="1"/>
+            <g id="pitchTicks"></g>
+            <line x1="36" y1="145" x2="184" y2="145" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Side SUV silhouette (refined QM6 profile) rotates -->
+            <g id="pitchCar" transform="rotate(0 110 110)">
+              <ellipse cx="110" cy="144" rx="64" ry="4" fill="#000000" opacity="0.48"/>
+              <!-- Roof rack -->
+              <line x1="104" y1="69" x2="156" y2="69" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+              <!-- Sleek body profile -->
+              <path class="theme-stroke" d="M 46 125 L 46 107 Q 48 98 58 96 L 83 94 L 98 76 Q 102 72 109 72 L 154 72 Q 161 72 165 80 L 170 98 Q 174 103 174 125 Q 174 128 168 128 L 52 128 Q 46 128 46 125 Z" fill="#17202b" stroke="#34d399" stroke-width="2.2" stroke-linejoin="round"/>
+              <!-- Tinted side glasshouse -->
+              <path d="M 88 94 L 101 77 L 128 77 L 128 96 Z" fill="#091019"/>
+              <path d="M 132 77 L 154 77 L 162 96 L 132 96 Z" fill="#091019"/>
+              <path d="M 92 92 L 103 79 L 112 79 L 104 92 Z" fill="#ffffff" opacity="0.06"/>
+              <!-- Headlight C-DRL + LED tail -->
+              <path d="M 46 103 L 55 103 L 55 110 L 46 110" fill="none" stroke="#fde047" stroke-width="2.2"/>
+              <rect x="166" y="102" width="7" height="6" rx="2" fill="#ef4444"/>
+              <!-- Alloy wheels -->
+              <circle cx="76" cy="128" r="14" fill="#070a0d" stroke="#94a3b8" stroke-width="2.2"/>
+              <circle cx="76" cy="128" r="7" fill="none" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="76" cy="128" r="2.5" fill="#cbd5e1"/>
+              <circle cx="144" cy="128" r="14" fill="#070a0d" stroke="#94a3b8" stroke-width="2.2"/>
+              <circle cx="144" cy="128" r="7" fill="none" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="144" cy="128" r="2.5" fill="#cbd5e1"/>
+              <!-- Moving nose needle -->
+              <line class="theme-stroke" x1="19" y1="110" x2="31" y2="110" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <!-- Fixed red center reference line + side triangles -->
+            <line x1="18" y1="110" x2="202" y2="110" stroke="#ef4444" stroke-width="2.2" opacity="0.92"/>
+            <polygon points="15,110 25,105 25,115" fill="#ef4444"/>
+            <polygon points="205,110 195,105 195,115" fill="#ef4444"/>
+            <!-- Subtle glass glare -->
+            <path d="M 28 96 A 84 84 0 0 1 192 96 Q 110 116 28 96 Z" fill="url(#glassGlareP)" pointer-events="none"/>
+            <polygon points="110,16 105,8 115,8" fill="#f8fafc"/>
+          </svg>
+          <div class="deg-readout">
+            <span class="deg-num" id="pitchDeg" style="color:var(--safe)">0.0°</span>
+          </div>
+          <div class="deg-dir" id="pitchDir">평지 주행</div>
+          <div class="bubble-bar"><div class="bubble-center"></div><div class="bubble-dot" id="pitchBubble"></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  const SPEED_MAX = 180;
+  const ARC_LEN = 470;
+  const STORE_CALIB = 'suv_gauge_calib_v1';
+  const STORE_MOUNT = 'suv_gauge_mount_v1';
+
+  const STORE_ECO = 'suv_gauge_eco_v1';
+  const state = {
+    running: false,
+    demo: false,
+    hud: false,
+    mount: localStorage.getItem(STORE_MOUNT) || 'portrait',
+    ecoMode: localStorage.getItem(STORE_ECO) || 'national',
+    rawRoll: 0,
+    rawPitch: 0,
+    roll: 0,
+    pitch: 0,
+    calibRoll: 0,
+    calibPitch: 0,
+    hasOrientation: false,
+    hasMotion: false,
+    speedKmh: 0,
+    maxSpeed: 0,
+    maxTilt: 0,
+    distKm: 0,
+    alt: null,
+    heading: null,
+    lastPos: null,
+    lastAltPos: null,
+    lastSpeedTime: null,
+    lastHeading: null,
+    gpsWatchId: null,
+    demoTimer: null,
+    demoT: 0,
+    lastVibe: 0
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_CALIB) || 'null');
+    if (saved && typeof saved.roll === 'number' && typeof saved.pitch === 'number') {
+      state.calibRoll = saved.roll;
+      state.calibPitch = saved.pitch;
+    }
+  } catch(e){}
+
+  const $ = (id) => document.getElementById(id);
+
+  // Build SVG ticks
+  function buildSpeedTicks() {
+    const g = $('speedTicks');
+    if (!g) return;
+    const cx = 160, cy = 192, rOuter = 128;
+    const total = 18;
+    let html = '';
+    for (let i = 0; i <= total; i++) {
+      const angDeg = 180 - (i / total) * 180;
+      const rad = (angDeg * Math.PI) / 180;
+      const major = i % 3 === 0;
+      const r1 = major ? rOuter - 20 : rOuter - 12;
+      const r2 = rOuter - 3;
+      const x1 = cx + Math.cos(rad) * r1;
+      const y1 = cy - Math.sin(rad) * r1;
+      const x2 = cx + Math.cos(rad) * r2;
+      const y2 = cy - Math.sin(rad) * r2;
+      html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${major ? '#64748b' : '#2f3d4d'}" stroke-width="${major ? 2.5 : 1.5}" stroke-linecap="round"/>`;
+    }
+    g.innerHTML = html;
+  }
+
+  function buildDialTicks(groupId) {
+    const g = $(groupId);
+    let html = '';
+    const cx = 110, cy = 110, r1 = 80, r2 = 88;
+    for (let deg = -45; deg <= 45; deg += 15) {
+      for (const base of [0, 180]) {
+        const a = ((base + deg) * Math.PI) / 180;
+        const x1 = cx + Math.cos(a) * r1;
+        const y1 = cy + Math.sin(a) * r1;
+        const x2 = cx + Math.cos(a) * r2;
+        const y2 = cy + Math.sin(a) * r2;
+        const major = deg === 0 || Math.abs(deg) === 30;
+        const col = Math.abs(deg) >= 30 ? '#f87171' : (Math.abs(deg) === 15 ? '#fbbf24' : '#cbd5e1');
+        html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${major ? 2.5 : 1.5}" stroke-linecap="round"/>`;
+      }
+    }
+    g.innerHTML = html;
+  }
+
+  buildSpeedTicks();
+  buildDialTicks('rollTicks');
+  buildDialTicks('pitchTicks');
+  (function buildCompassTicks(){
+    const g = $('compassTicks');
+    if (!g) return;
+    let html = '';
+    for (let deg = 0; deg < 360; deg += 15) {
+      const a = (deg * Math.PI) / 180;
+      const major = deg % 45 === 0;
+      const r1 = major ? 82 : 88;
+      const r2 = 95;
+      html += `<line x1="${(110+Math.cos(a)*r1).toFixed(1)}" y1="${(110+Math.sin(a)*r1).toFixed(1)}" x2="${(110+Math.cos(a)*r2).toFixed(1)}" y2="${(110+Math.sin(a)*r2).toFixed(1)}" stroke="${deg%90===0?'#e2e8f0':'#475569'}" stroke-width="${major?2:1}" stroke-linecap="round"/>`;
+    }
+    g.innerHTML = html;
+  })();
+
+  // Build Pro Off-Road HUD LED Segment Arcs + Ticks + Center Ruler
+  const OH_SEGS = 12; // 12 LED segments per side (0°..36°, 3° per step)
+  function buildOhSideArc(groupId, side, type) {
+    const g = $(groupId);
+    if (!g) return;
+    const cx = 130, cy = 98;
+    const rIn = 65, rOut = 92;
+    let html = '';
+    for (let i = 0; i < OH_SEGS; i++) {
+      // i=0 is near bottom-side (-5°), growing upward toward +55°? Let's fan cleanly from +48° down to -12°
+      const degFromHoriz = -38 + i * 5.8; // fans symmetrically down-to-up
+      const rad = (side === 'left')
+        ? ((180 - degFromHoriz) * Math.PI) / 180
+        : (degFromHoriz * Math.PI) / 180;
+      const x1 = cx + Math.cos(rad) * rIn;
+      const y1 = cy + Math.sin(rad) * rIn;
+      const x2 = cx + Math.cos(rad) * rOut;
+      const y2 = cy + Math.sin(rad) * rOut;
+      const segAngle = (i + 1) * 3; // 3..36 deg
+      let col = '#22c55e';
+      if (type === 'roll') {
+        if (segAngle >= 16) col = '#ef4444';
+        else if (segAngle >= 12) col = '#facc15';
+      } else {
+        if (segAngle >= 16) col = '#ef4444';
+        else if (segAngle >= 12) col = '#facc15';
+      }
+      html += `<line id="${groupId}_${i}" data-col="${col}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-opacity="0.16" stroke-width="5.2" stroke-linecap="butt"/>`;
+    }
+    g.innerHTML = html;
+  }
+
+  function buildOhTicks(groupId) {
+    const g = $(groupId);
+    if (!g) return;
+    const cx = 130, cy = 98, r1 = 96, r2 = 104;
+    let html = '';
+    for (let deg = -40; deg <= 40; deg += 10) {
+      for (const base of [0, 180]) {
+        const rad = ((base + deg) * Math.PI) / 180;
+        const x1 = cx + Math.cos(rad) * r1;
+        const y1 = cy + Math.sin(rad) * r1;
+        const x2 = cx + Math.cos(rad) * r2;
+        const y2 = cy + Math.sin(rad) * r2;
+        const major = deg === 0 || Math.abs(deg) === 20 || Math.abs(deg) === 40;
+        html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${deg===0?'#ef4444':'#cbd5e1'}" stroke-width="${major?2.2:1.2}" stroke-linecap="round"/>`;
+        if (Math.abs(deg) === 10 || Math.abs(deg) === 20 || Math.abs(deg) === 30 || Math.abs(deg) === 40) {
+          const tx = cx + Math.cos(rad) * (r2 + 13);
+          const ty = cy + Math.sin(rad) * (r2 + 13) + 4;
+          html += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${Math.abs(deg)>=20?'#f87171':'#e2e8f0'}" font-size="12" font-weight="800" text-anchor="middle">${Math.abs(deg)}</text>`;
+        }
+      }
+    }
+    g.innerHTML = html;
+  }
+
+  function buildOhRuler() {
+    const g = $('ohRulerTicks');
+    if (!g) return;
+    let html = `<line x1="12" y1="14" x2="12" y2="206" stroke="#475569" stroke-width="1.4"/>`;
+    html += `<line x1="48" y1="14" x2="48" y2="206" stroke="#475569" stroke-width="1.4"/>`;
+    for (let v = -40; v <= 40; v += 10) {
+      const y = 110 - (v / 40) * 92;
+      const col = v === 0 ? '#ef4444' : (Math.abs(v) >= 20 ? '#facc15' : '#4ade80');
+      html += `<line x1="12" y1="${y.toFixed(1)}" x2="18" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="${v===0?2.2:1.4}"/>`;
+      html += `<line x1="42" y1="${y.toFixed(1)}" x2="48" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="${v===0?2.2:1.4}"/>`;
+      html += `<text x="30" y="${(y + 4.5).toFixed(1)}" fill="${v===0?'#f8fafc':col}" font-size="12.5" font-weight="900" text-anchor="middle">${Math.abs(v)}</text>`;
+    }
+    g.innerHTML = html;
+  }
+
+  buildOhSideArc('ohRollLedL', 'left', 'roll');
+  buildOhSideArc('ohRollLedR', 'right', 'roll');
+  buildOhSideArc('ohPitchLedL', 'left', 'pitch');
+  buildOhSideArc('ohPitchLedR', 'right', 'pitch');
+  buildOhTicks('ohRollTicks');
+  buildOhTicks('ohPitchTicks');
+  buildOhRuler();
+
+  function formatSigned2(val) {
+    const n = Math.round(val);
+    const s = String(Math.abs(n)).padStart(2, '0');
+    return n < 0 ? `-${s}` : s;
+  }
+
+  function updateOhLedArc(groupId, activeCount) {
+    for (let i = 0; i < OH_SEGS; i++) {
+      const el = $(`${groupId}_${i}`);
+      if (!el) continue;
+      if (i < activeCount) {
+        el.setAttribute('stroke-opacity', '0.98');
+        el.style.filter = `drop-shadow(0 0 4px ${el.dataset.col})`;
+      } else {
+        el.setAttribute('stroke-opacity', '0.16');
+        el.style.filter = 'none';
+      }
+    }
+  }
+
+  function colorForAngle(absDeg) {
+    if (absDeg >= 25) return { col: '#f87171', level: 'danger', text: '위험' };
+    if (absDeg >= 15) return { col: '#fbbf24', level: 'warn', text: '주의' };
+    const safeCol = getComputedStyle(document.body).getPropertyValue('--safe').trim() || '#34d399';
+    return { col: safeCol, level: 'safe', text: '' };
+  }
+
+  function headingLabel(deg) {
+    if (deg == null || isNaN(deg)) return '--';
+    const dirs = ['북(N)','북동(NE)','동(E)','남동(SE)','남(S)','남서(SW)','서(W)','북서(NW)'];
+    return `${dirs[Math.round(deg / 45) % 8]} ${Math.round(deg)}°`;
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function render() {
+    const r = Math.max(-45, Math.min(45, state.roll));
+    const p = Math.max(-45, Math.min(45, state.pitch));
+    const absR = Math.abs(r);
+    const absP = Math.abs(p);
+
+    const rInfo = colorForAngle(absR);
+    const pInfo = colorForAngle(absP);
+
+    // Track max tilt
+    const peak = Math.max(absR, absP);
+    if ((state.running || state.demo) && peak > state.maxTilt) {
+      state.maxTilt = peak;
+    }
+
+    // Rotate SVG silhouettes
+    // Front of side-view SUV faces LEFT (x=46/86), so positive SVG rotate (clockwise) raises the NOSE = uphill (+)
+    $('rollCar').setAttribute('transform', `rotate(${r.toFixed(1)} 110 110)`);
+    $('pitchCar').setAttribute('transform', `rotate(${p.toFixed(1)} 110 110)`);
+
+    // Stroke color sync (match active theme color)
+    $('rollCar').querySelectorAll('.theme-stroke').forEach(el => {
+      el.setAttribute('stroke', rInfo.col);
+    });
+    $('pitchCar').querySelectorAll('.theme-stroke').forEach(el => {
+      el.setAttribute('stroke', pInfo.col);
+    });
+
+    // Numbers
+    $('rollDeg').textContent = `${absR.toFixed(1)}°`;
+    $('rollDeg').style.color = rInfo.col;
+    $('rollDir').textContent = absR < 1.0 ? '수평 유지' : (r > 0 ? '우측 기울어짐 →' : '← 좌측 기울어짐');
+    $('rollBadge').textContent = rInfo.text || (absR < 1.0 ? '수평' : '안전');
+    $('rollBadge').className = `badge-state ${rInfo.level === 'safe' ? '' : rInfo.level}`;
+
+    $('pitchDeg').textContent = `${absP.toFixed(1)}°`;
+    $('pitchDeg').style.color = pInfo.col;
+    $('pitchDir').textContent = absP < 1.0 ? '평지 주행' : (p > 0 ? '오르막 ▲' : '내리막 ▼');
+    $('pitchBadge').textContent = pInfo.text || (absP < 1.0 ? '평지' : '안전');
+    $('pitchBadge').className = `badge-state ${pInfo.level === 'safe' ? '' : pInfo.level}`;
+
+    // Bubble bars
+    const rPct = 50 + (r / 35) * 44;
+    const pPct = 50 + (p / 35) * 44;
+    $('rollBubble').style.left = `${Math.max(8, Math.min(92, rPct))}%`;
+    $('rollBubble').style.backgroundColor = rInfo.col;
+    $('pitchBubble').style.left = `${Math.max(8, Math.min(92, pPct))}%`;
+    $('pitchBubble').style.backgroundColor = pInfo.col;
+
+    // Alert border on incline panel
+    const incPanel = $('inclinePanel');
+    if (peak >= 25) {
+      incPanel.className = 'panel danger-alert';
+      if (navigator.vibrate && Date.now() - state.lastVibe > 2500 && !state.demo) {
+        state.lastVibe = Date.now();
+        navigator.vibrate([120, 80, 120]);
+      }
+    } else if (peak >= 15) {
+      incPanel.className = 'panel warn-alert';
+    } else {
+      incPanel.className = 'panel';
+    }
+
+    // Speed
+    const spd = Math.max(0, Math.round(state.speedKmh));
+    $('speedVal').textContent = spd;
+    if ($('offroadSpeedNum')) $('offroadSpeedNum').textContent = spd;
+    const hwyFill = $('hwyBarFill');
+    if (hwyFill) hwyFill.style.width = `${Math.min(100, (spd / 160) * 100).toFixed(1)}%`;
+    const arcEl = $('speedArc');
+    if (arcEl) {
+      const ratio = Math.min(1, spd / SPEED_MAX);
+      arcEl.setAttribute('stroke-dashoffset', (ARC_LEN * (1 - ratio)).toFixed(1));
+    }
+
+    // Eco lamp (국도 60~80 / 고속도로 90~105)
+    const ecoLamp = $('ecoLamp');
+    const ecoText = $('ecoText');
+    const isHwy = state.ecoMode === 'highway';
+    const lo = isHwy ? 90 : 60;
+    const hi = isHwy ? 105 : 80;
+    const bad = isHwy ? 120 : 100;
+    const lowWarn = isHwy ? 70 : 40;
+    if (spd === 0) {
+      ecoLamp.className = 'eco-lamp';
+      ecoText.textContent = isHwy ? '고속 ECO 대기' : '국도 ECO 대기';
+    } else if (spd >= lo && spd <= hi) {
+      ecoLamp.className = 'eco-lamp eco-good';
+      ecoText.textContent = `ECO 최적 (${lo}~${hi})`;
+    } else if (spd >= bad) {
+      ecoLamp.className = 'eco-lamp eco-bad';
+      ecoText.textContent = '연비 저하 · 감속';
+    } else {
+      ecoLamp.className = 'eco-lamp eco-mid';
+      ecoText.textContent = spd < lo ? (spd < lowWarn ? '저속 주행' : '가속 구간') : `주의 (${hi+1}~${bad-1})`;
+    }
+
+    $('maxSpeedVal').textContent = Math.round(state.maxSpeed);
+    $('distVal').textContent = state.distKm.toFixed(1);
+    $('altVal').textContent = state.alt != null ? Math.round(state.alt) : '--';
+    $('maxTiltVal').textContent = Math.round(state.maxTilt);
+    $('headingText').textContent = `방위 ${headingLabel(state.heading)}`;
+
+    // Mode 4 & Mode 2 Compass updates
+    const cRose = $('compassRose');
+    const hRose = $('hwyCompassRose');
+    if (state.heading != null && !isNaN(state.heading)) {
+      const rot = `rotate(${(-state.heading).toFixed(1)} 110 110)`;
+      if (cRose) cRose.setAttribute('transform', rot);
+      if (hRose) hRose.setAttribute('transform', rot);
+    }
+    if ($('hwyCompLbl')) $('hwyCompLbl').textContent = headingLabel(state.heading);
+    if ($('cSpeed')) $('cSpeed').textContent = spd;
+    if ($('cAlt')) $('cAlt').textContent = state.alt != null ? Math.round(state.alt) : '--';
+    if ($('cDist')) $('cDist').textContent = state.distKm.toFixed(1);
+    if ($('cTilt')) $('cTilt').textContent = `${absR.toFixed(0)}° / ${absP.toFixed(0)}°`;
+    if ($('cHeading')) $('cHeading').textContent = headingLabel(state.heading);
+
+    // Mode 3 Pro Off-Road HUD updates (QM6 limits: Roll 15/20, Pitch 18/19 approach, 20/26 departure)
+    const ohHud = $('offroadHud');
+    if (ohHud) {
+      $('ohSpeed').textContent = spd;
+      $('ohAlt').textContent = state.alt != null ? Math.round(state.alt) : '--';
+      $('ohRollDeg').textContent = String(Math.round(absR)).padStart(2, '0');
+      $('ohPitchDeg').textContent = String(Math.round(absP)).padStart(2, '0');
+      if ($('ohRollDir')) $('ohRollDir').textContent = absR < 1 ? '수평' : (r > 0 ? '우 →' : '← 좌');
+      if ($('ohPitchDir')) $('ohPitchDir').textContent = absP < 1 ? '평지' : (p > 0 ? '오르막 ▲' : '내리막 ▼');
+      $('ohRollCar').setAttribute('transform', `rotate(${r.toFixed(1)} 130 98)`);
+      // Nose faces LEFT: positive clockwise rotation lifts nose UP (uphill)
+      $('ohPitchCar').setAttribute('transform', `rotate(${p.toFixed(1)} 130 98)`);
+
+      // Roll LED segments (3 deg per bar)
+      const rBars = Math.min(OH_SEGS, Math.round(absR / 3));
+      updateOhLedArc('ohRollLedL', r < -0.5 ? rBars : 0);
+      updateOhLedArc('ohRollLedR', r > 0.5 ? rBars : 0);
+
+      // Pitch LED segments (3 deg per bar) — left=front/uphill, right=rear/downhill
+      const pBars = Math.min(OH_SEGS, Math.round(absP / 3));
+      updateOhLedArc('ohPitchLedL', p > 0.5 ? pBars : 0);
+      updateOhLedArc('ohPitchLedR', p < -0.5 ? pBars : 0);
+
+      // Early-warning QM6 low-undercarriage safety status
+      // Roll: >=12 warn, >=16 danger (before 20 limit)
+      // Pitch uphill: >=12 warn, >=16 danger (before 19 approach angle), >=19 limit!
+      // Pitch downhill: <=-15 warn, <=-21 danger (before 26 departure angle), <=-26 limit!
+      const rState = $('ohRollState');
+      let ohLevel = 'safe';
+      let alertMsg = '';
+      const rUnit = $('ohRollUnit');
+      const pUnit = $('ohPitchUnit');
+      if (absR >= 20) {
+        rState.textContent = '위험 ≥20°'; rState.className = 'oh-state danger';
+        $('ohRollDeg').style.color = '#f87171';
+        if (rUnit) rUnit.style.color = '#f87171';
+        ohLevel = 'danger';
+        alertMsg = '🚨 좌우 위험 (20°+) · 즉시 감속/조향 주의!';
+      } else if (absR >= 16) {
+        rState.textContent = '경고 16°+'; rState.className = 'oh-state danger';
+        $('ohRollDeg').style.color = '#f87171';
+        if (rUnit) rUnit.style.color = '#f87171';
+        ohLevel = 'danger';
+        alertMsg = '⚠️ 좌우 기울기 경고! (한계 20° 전)';
+      } else if (absR >= 12) {
+        rState.textContent = '사전 주의'; rState.className = 'oh-state warn';
+        $('ohRollDeg').style.color = '#facc15';
+        if (rUnit) rUnit.style.color = '#facc15';
+        if (ohLevel === 'safe') ohLevel = 'warn';
+        alertMsg = '주의 · 좌우 기울어짐 증가 (12°+)';
+      } else {
+        rState.textContent = absR < 1 ? '수평' : '안전'; rState.className = 'oh-state';
+        $('ohRollDeg').style.color = '#4ade80';
+        if (rUnit) rUnit.style.color = '#4ade80';
+      }
+
+      const pState = $('ohPitchState');
+      if (p >= 19) {
+        pState.textContent = '접근각 초과!'; pState.className = 'oh-state danger';
+        $('ohPitchDeg').style.color = '#f87171';
+        if (pUnit) pUnit.style.color = '#f87171';
+        ohLevel = 'danger';
+        alertMsg = '🚨 앞범퍼 닿음 주의! 접근각 19° 초과!';
+      } else if (p >= 16) {
+        pState.textContent = '접근각 임박!'; pState.className = 'oh-state danger';
+        $('ohPitchDeg').style.color = '#f87171';
+        if (pUnit) pUnit.style.color = '#f87171';
+        ohLevel = 'danger';
+        alertMsg = '⚠️ 오르막 사전경고! 앞범퍼 주의 (19° 전)';
+      } else if (p <= -26) {
+        pState.textContent = '이탈각 초과!'; pState.className = 'oh-state danger';
+        $('ohPitchDeg').style.color = '#f87171';
+        if (pUnit) pUnit.style.color = '#f87171';
+        ohLevel = 'danger';
+        alertMsg = '🚨 뒷범퍼 닿음 주의! 이탈각 26° 초과!';
+      } else if (p <= -21) {
+        pState.textContent = '이탈각 임박!'; pState.className = 'oh-state danger';
+        $('ohPitchDeg').style.color = '#f87171';
+        if (pUnit) pUnit.style.color = '#f87171';
+        ohLevel = 'danger';
+        alertMsg = '⚠️ 내리막 사전경고! 뒷범퍼 주의 (26° 전)';
+      } else if (p >= 12) {
+        pState.textContent = '사전 주의'; pState.className = 'oh-state warn';
+        $('ohPitchDeg').style.color = '#facc15';
+        if (pUnit) pUnit.style.color = '#facc15';
+        if (ohLevel === 'safe') ohLevel = 'warn';
+        if (!alertMsg) alertMsg = '주의 · 오르막 하부 확인 (접근각 19° 전)';
+      } else if (p <= -15) {
+        pState.textContent = '사전 주의'; pState.className = 'oh-state warn';
+        $('ohPitchDeg').style.color = '#facc15';
+        if (pUnit) pUnit.style.color = '#facc15';
+        if (ohLevel === 'safe') ohLevel = 'warn';
+        if (!alertMsg) alertMsg = '주의 · 내리막 뒷범퍼 확인 (이탈각 26° 전)';
+      } else {
+        pState.textContent = absP < 1 ? '평지' : (p > 0 ? '오르막' : '내리막'); pState.className = 'oh-state';
+        $('ohPitchDeg').style.color = '#4ade80';
+        if (pUnit) pUnit.style.color = '#4ade80';
+      }
+
+      const ohBanner = $('ohAlertBanner');
+      if (ohBanner) {
+        ohBanner.className = ohLevel === 'danger' ? 'oh-alert-banner danger' : (ohLevel === 'warn' ? 'oh-alert-banner warn' : 'oh-alert-banner');
+        ohBanner.textContent = alertMsg;
+      }
+
+      // Vibrate early on danger in mode 3 (real driving)
+      if (ohLevel === 'danger' && document.body.dataset.mode === '3' && navigator.vibrate && Date.now() - state.lastVibe > 2200 && !state.demo) {
+        state.lastVibe = Date.now();
+        navigator.vibrate([150, 70, 150]);
+      }
+
+      ohHud.className = ohLevel === 'danger' ? 'panel danger-alert' : (ohLevel === 'warn' ? 'panel warn-alert' : 'panel');
+
+      // Center vertical ruler pointers
+      const rY = 110 - (Math.max(-40, Math.min(40, r)) / 40) * 92;
+      const pY = 110 - (Math.max(-40, Math.min(40, p)) / 40) * 92;
+      $('ohRollPtr').setAttribute('points', `8,${rY.toFixed(1)} 0,${(rY-6).toFixed(1)} 0,${(rY+6).toFixed(1)}`);
+      $('ohPitchPtr').setAttribute('points', `52,${pY.toFixed(1)} 60,${(pY-6).toFixed(1)} 60,${(pY+6).toFixed(1)}`);
+    }
+  }
+
+  function applyFilteredAngles(nextRawRoll, nextRawPitch) {
+    state.rawRoll = nextRawRoll;
+    state.rawPitch = nextRawPitch;
+    const targetRoll = nextRawRoll - state.calibRoll;
+    const targetPitch = nextRawPitch - state.calibPitch;
+    // Smooth low-pass filter so driving vibration doesn't jitter numbers
+    const alpha = 0.2;
+    state.roll = state.roll + alpha * (targetRoll - state.roll);
+    state.pitch = state.pitch + alpha * (targetPitch - state.pitch);
+    render();
+  }
+
+  function onDeviceOrientation(e) {
+    if (state.demo) return;
+    // If accelerometer already provides stable 3D gravity vector, let it drive Roll/Pitch
+    if (state.hasMotion) return;
+    if (e.beta == null && e.gamma == null) return;
+    state.hasOrientation = true;
+    setPill('tiltPill', 'tiltStatus', 'on', '방향센서 연동');
+
+    const beta = e.beta || 0;
+    const gamma = e.gamma || 0;
+
+    let rawRoll = 0, rawPitch = 0;
+    if (state.mount === 'portrait') {
+      rawRoll = gamma;
+      rawPitch = beta - 90;
+    } else if (state.mount === 'landscape') {
+      rawRoll = beta;
+      rawPitch = -(gamma + 90);
+      if (gamma > 0) rawPitch = 90 - gamma;
+    } else {
+      rawRoll = gamma;
+      rawPitch = beta;
+    }
+    applyFilteredAngles(rawRoll, rawPitch);
+  }
+
+  function onDeviceMotion(e) {
+    if (state.demo) return;
+    const a = e.accelerationIncludingGravity;
+    if (!a || (a.x == null && a.y == null && a.z == null)) return;
+    const x = a.x || 0, y = a.y || 0, z = a.z || 0;
+    const mag = Math.sqrt(x * x + y * y + z * z);
+    if (mag < 1) return;
+
+    state.hasMotion = true;
+    setPill('tiltPill', 'tiltStatus', 'on', '중력센서 연동');
+
+    // Normalized gravity vector -> accurate gimbal-lock-free Roll & Pitch
+    let rawRoll = 0, rawPitch = 0;
+    if (state.mount === 'portrait') {
+      // Phone upright facing driver: y≈9.8, x=left/right, z=front/back tilt
+      rawRoll = Math.atan2(x, Math.max(0.001, Math.abs(y))) * 180 / Math.PI;
+      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+    } else if (state.mount === 'landscape') {
+      // Phone sideways facing driver: x≈±9.8, y=left/right, z=front/back tilt
+      rawRoll = Math.atan2(y, Math.max(0.001, Math.abs(x))) * 180 / Math.PI;
+      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+    } else {
+      // Lying flat on dash/console: z≈9.8
+      rawRoll = Math.atan2(x, Math.max(0.001, Math.abs(z))) * 180 / Math.PI;
+      rawPitch = Math.atan2(y, Math.sqrt(x * x + z * z)) * 180 / Math.PI;
+    }
+    applyFilteredAngles(rawRoll, rawPitch);
+  }
+
+  function setPill(pillId, textId, cls, label) {
+    $(pillId).className = `pill ${cls}`;
+    $(textId).textContent = label;
+  }
+
+  async function startSensors() {
+    if (state.running) {
+      stopSensors();
+      return;
+    }
+    stopDemo();
+    state.running = true;
+    $('startBtn').textContent = '■ 중지';
+    $('startBtn').classList.add('running');
+
+    // 1. Orientation permission (iOS 13+)
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          setPill('tiltPill', 'tiltStatus', 'warn', '기울기 권한 거부');
+        }
+      }
+      window.addEventListener('deviceorientationabsolute', onDeviceOrientation, true);
+      window.addEventListener('deviceorientation', onDeviceOrientation, true);
+      window.addEventListener('devicemotion', onDeviceMotion, true);
+      setPill('tiltPill', 'tiltStatus', 'warn', '센서 신호 대기');
+      setTimeout(() => {
+        if (state.running && !state.hasOrientation && !state.hasMotion && !state.demo) {
+          setPill('tiltPill', 'tiltStatus', 'warn', 'GPS 경사 추정 대기');
+        }
+      }, 2200);
+    } catch (err) {
+      setPill('tiltPill', 'tiltStatus', 'err', '기울기 미지원');
+    }
+
+    // 2. GPS
+    if ('geolocation' in navigator) {
+      setPill('gpsPill', 'gpsStatus', 'warn', 'GPS 수신 중...');
+      $('gpsAcc').textContent = '위성 위치 잡는 중...';
+      state.gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (state.demo) return;
+          const c = pos.coords;
+          const kmh = (c.speed != null && c.speed >= 0) ? c.speed * 3.6 : 0;
+          state.speedKmh = kmh;
+          if (kmh > state.maxSpeed) state.maxSpeed = kmh;
+          state.alt = c.altitude != null ? c.altitude : null;
+          state.heading = c.heading != null ? c.heading : null;
+
+          if (state.lastPos && c.accuracy < 60) {
+            const d = haversineKm(state.lastPos.lat, state.lastPos.lon, c.latitude, c.longitude);
+            if (d > 0.004 && d < 2) {
+              state.distKm += d;
+            }
+          }
+
+          // GPS-based live Pitch (slope from altitude delta / distance) when motion sensor is blocked
+          if (!state.hasMotion && !state.hasOrientation) {
+            setPill('tiltPill', 'tiltStatus', 'on', 'GPS 경사 추정');
+            if (c.altitude != null && c.accuracy < 35) {
+              if (!state.lastAltPos) {
+                state.lastAltPos = { lat: c.latitude, lon: c.longitude, alt: c.altitude };
+              } else {
+                const segM = haversineKm(state.lastAltPos.lat, state.lastAltPos.lon, c.latitude, c.longitude) * 1000;
+                if (segM >= 20) {
+                  const dh = c.altitude - state.lastAltPos.alt;
+                  const slopeDeg = Math.atan2(dh, segM) * 180 / Math.PI;
+                  state.pitch = state.pitch + 0.35 * (Math.max(-25, Math.min(25, slopeDeg)) - state.pitch);
+                  state.lastAltPos = { lat: c.latitude, lon: c.longitude, alt: c.altitude };
+                }
+              }
+            }
+            // GPS-based Roll estimate (cornering lean from heading turn rate * speed)
+            const nowT = Date.now();
+            if (c.heading != null && state.lastHeading != null && state.lastSpeedTime != null && kmh >= 12) {
+              const dt = (nowT - state.lastSpeedTime) / 1000;
+              if (dt >= 0.4 && dt < 5) {
+                let dH = c.heading - state.lastHeading;
+                if (dH > 180) dH -= 360;
+                if (dH < -180) dH += 360;
+                const turnDegPerSec = dH / dt;
+                // Approximate lateral lean visual proportional to v * omega
+                const lean = Math.max(-25, Math.min(25, (kmh / 3.6) * turnDegPerSec * 0.08));
+                state.roll = state.roll + 0.35 * (lean - state.roll);
+              }
+            } else if (kmh < 8) {
+              state.roll = state.roll * 0.7;
+            }
+            if (c.heading != null) state.lastHeading = c.heading;
+            state.lastSpeedTime = nowT;
+          }
+
+          state.lastPos = { lat: c.latitude, lon: c.longitude };
+          setPill('gpsPill', 'gpsStatus', 'on', `GPS ±${Math.round(c.accuracy)}m`);
+          $('gpsAcc').textContent = `정확도 ±${Math.round(c.accuracy)}m`;
+          render();
+        },
+        (err) => {
+          setPill('gpsPill', 'gpsStatus', 'err', 'GPS 권한/수신 실패');
+          $('gpsAcc').textContent = err.code === 1 ? '위치 권한이 거부됐어요' : '실외에서 다시 시도해 주세요';
+        },
+        { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+      );
+    } else {
+      setPill('gpsPill', 'gpsStatus', 'err', 'GPS 미지원');
+    }
+  }
+
+  function stopSensors() {
+    state.running = false;
+    window.removeEventListener('deviceorientationabsolute', onDeviceOrientation, true);
+    window.removeEventListener('deviceorientation', onDeviceOrientation, true);
+    window.removeEventListener('devicemotion', onDeviceMotion, true);
+    if (state.gpsWatchId != null) {
+      navigator.geolocation.clearWatch(state.gpsWatchId);
+      state.gpsWatchId = null;
+    }
+    state.hasOrientation = false;
+    state.hasMotion = false;
+    $('startBtn').textContent = '▶ 시작';
+    $('startBtn').classList.remove('running');
+    setPill('tiltPill', 'tiltStatus', '', '기울기 대기');
+    setPill('gpsPill', 'gpsStatus', '', 'GPS 대기');
+  }
+
+  function stopDemo() {
+    if (state.demoTimer) {
+      clearInterval(state.demoTimer);
+      state.demoTimer = null;
+    }
+    state.demo = false;
+    $('demoBtn').classList.remove('active');
+    $('demoBtn').textContent = '데모';
+  }
+
+  function toggleDemo() {
+    if (state.demo) {
+      stopDemo();
+      state.roll = 0; state.pitch = 0; state.speedKmh = 0;
+      $('gpsAcc').textContent = '시작 버튼을 눌러 연동';
+      setPill('tiltPill', 'tiltStatus', '', '기울기 대기');
+      setPill('gpsPill', 'gpsStatus', '', 'GPS 대기');
+      render();
+      return;
+    }
+    if (state.running) stopSensors();
+    state.demo = true;
+    $('demoBtn').classList.add('active');
+    $('demoBtn').textContent = '중지';
+    setPill('tiltPill', 'tiltStatus', 'on', '데모 모드');
+    setPill('gpsPill', 'gpsStatus', 'on', '데모 속도');
+    $('gpsAcc').textContent = '가상 주행 시뮬레이션';
+
+    state.demoTimer = setInterval(() => {
+      state.demoT += 0.08;
+      state.roll = Math.sin(state.demoT) * 18;
+      state.pitch = Math.cos(state.demoT * 0.7) * 12;
+      state.speedKmh = 68 + Math.sin(state.demoT * 0.5) * 44;
+      if (state.speedKmh > state.maxSpeed) state.maxSpeed = state.speedKmh;
+      state.distKm += 0.01;
+      state.alt = 64 + Math.sin(state.demoT * 0.4) * 18;
+      state.heading = (state.demoT * 22) % 360;
+      render();
+    }, 60);
+  }
+
+  function calibrateZero() {
+    if (state.demo) {
+      state.roll = 0; state.pitch = 0;
+      render();
+      return;
+    }
+    state.calibRoll = state.rawRoll;
+    state.calibPitch = state.rawPitch;
+    state.roll = 0;
+    state.pitch = 0;
+    localStorage.setItem(STORE_CALIB, JSON.stringify({ roll: state.calibRoll, pitch: state.calibPitch }));
+    $('calibBadge').textContent = `0점 보정 완료 (${state.calibRoll.toFixed(1)}°/${state.calibPitch.toFixed(1)}°)`;
+    render();
+  }
+
+  function resetStats() {
+    state.maxSpeed = 0;
+    state.maxTilt = 0;
+    state.distKm = 0;
+    state.lastPos = null;
+    state.lastAltPos = null;
+    state.lastHeading = null;
+    state.lastSpeedTime = null;
+    render();
+  }
+
+  function updateEcoButtons() {
+    document.querySelectorAll('.chip[data-eco]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.eco === state.ecoMode);
+    });
+  }
+  document.querySelectorAll('.chip[data-eco]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ecoMode = btn.dataset.eco;
+      localStorage.setItem(STORE_ECO, state.ecoMode);
+      updateEcoButtons();
+      render();
+    });
+  });
+  updateEcoButtons();
+
+  function updateMountButtons() {
+    document.querySelectorAll('.chip[data-mount]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mount === state.mount);
+    });
+  }
+
+  // Bind events
+  const STORE_LAYOUT = 'suv_gauge_layout_v1';
+  let layoutMode = localStorage.getItem(STORE_LAYOUT) || 'portrait';
+  function applyLayout() {
+    const isLand = layoutMode === 'landscape';
+    document.body.classList.toggle('layout-landscape', isLand);
+    $('layoutBtn').textContent = isLand ? '가로' : '세로';
+    $('layoutBtn').classList.toggle('active', isLand);
+  }
+  $('layoutBtn').addEventListener('click', () => {
+    layoutMode = layoutMode === 'landscape' ? 'portrait' : 'landscape';
+    localStorage.setItem(STORE_LAYOUT, layoutMode);
+    state.mount = layoutMode;
+    localStorage.setItem(STORE_MOUNT, state.mount);
+    applyLayout();
+  });
+  applyLayout();
+
+  $('startBtn').addEventListener('click', startSensors);
+  $('zeroBtn').addEventListener('click', calibrateZero);
+  $('resetBtn').addEventListener('click', resetStats);
+  $('demoBtn').addEventListener('click', toggleDemo);
+
+  document.querySelectorAll('.chip[data-mount]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mount = btn.dataset.mount;
+      localStorage.setItem(STORE_MOUNT, state.mount);
+      updateMountButtons();
+    });
+  });
+
+  if (state.calibRoll !== 0 || state.calibPitch !== 0) {
+    $('calibBadge').textContent = `0점 저장됨 (${state.calibRoll.toFixed(1)}°/${state.calibPitch.toFixed(1)}°)`;
+  }
+  // Only open settings menu via explicit top-left "모드" buttons (prevents accidental opens when waking phone screen)
+  function openMenu(e) {
+    if (e) e.stopPropagation();
+    document.body.classList.add('show-menu');
+  }
+  ['modeBtnSpeed', 'modeBtnOffroad', 'modeBtnCompass'].forEach(id => {
+    const btn = $(id);
+    if (btn) btn.addEventListener('click', openMenu);
+  });
+  $('menuCloseBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.body.classList.remove('show-menu');
+  });
+  $('chromeBar').addEventListener('click', (e) => {
+    if (e.target === $('chromeBar')) document.body.classList.remove('show-menu');
+  });
+
+  // Try Screen Wake Lock API so phone dims less while driving (silently ignored if unsupported in WebView)
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock.request) {
+        await navigator.wakeLock.request('screen');
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') requestWakeLock();
+  });
+  requestWakeLock();
+
+  // 4 Layout Modes (1.기본 / 2.속도 / 3.수평계 / 4.나침반)
+  const STORE_MODE = 'suv_gauge_mode_v1';
+  let currentMode = localStorage.getItem(STORE_MODE) || '1';
+  function applyMode() {
+    document.body.dataset.mode = currentMode;
+    document.querySelectorAll('.chip[data-mode-btn]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.modeBtn === currentMode);
+    });
+  }
+  document.querySelectorAll('.chip[data-mode-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentMode = btn.dataset.modeBtn;
+      localStorage.setItem(STORE_MODE, currentMode);
+      applyMode();
+    });
+  });
+  applyMode();
+
+  // 4 Color themes (Green / Blue / Amber / Red)
+  const STORE_THEME = 'suv_gauge_theme_v1';
+  let currentTheme = localStorage.getItem(STORE_THEME) || 'green';
+  function applyTheme() {
+    document.body.dataset.theme = currentTheme;
+    document.querySelectorAll('.chip[data-theme-btn]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themeBtn === currentTheme);
+    });
+  }
+  document.querySelectorAll('.chip[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTheme = btn.dataset.themeBtn;
+      localStorage.setItem(STORE_THEME, currentTheme);
+      applyTheme();
+      render();
+    });
+  });
+  applyTheme();
+
+  // Live clock like Autool X95
+  function updateClock() {
+    const now = new Date();
+    const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if ($('liveClock')) $('liveClock').textContent = t;
+    if ($('cClock')) $('cClock').textContent = t;
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  updateMountButtons();
+  render();
+  // Auto-start GPS speedometer/slope on open so user doesn't have to tap while driving
+  setTimeout(() => {
+    if (!state.running && !state.demo) startSensors();
+  }, 200);
+})();
+</script>
+</body>
+</html>
