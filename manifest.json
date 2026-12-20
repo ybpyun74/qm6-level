@@ -1,0 +1,25 @@
+{
+  "name": "QM6 SUV 수평계 · 속도계",
+  "short_name": "QM6 수평계",
+  "description": "QM6 LPe 전용 디지털 경사계·속도계 HUD",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#06090e",
+  "theme_color": "#06090e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
