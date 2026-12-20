@@ -310,22 +310,58 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
 .oh-main {
   flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   display: grid;
-  grid-template-columns: 1fr 56px 1fr;
+  grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
   align-items: center;
   gap: 4px;
+  overflow: hidden;
 }
-@media (max-width: 480px) {
+@media (max-width: 560px) and (orientation: portrait) {
   body:not(.layout-landscape) .oh-main {
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto 1fr;
-    gap: 6px;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px;
   }
   body:not(.layout-landscape) .oh-ruler-col {
     display: none;
   }
   body:not(.layout-landscape) .oh-gauge-svg {
-    max-width: 290px !important;
+    max-height: 148px !important;
+    width: auto !important;
+    max-width: 96% !important;
+  }
+  body:not(.layout-landscape) .oh-deg-top {
+    font-size: 32px !important;
+  }
+}
+/* Real device landscape (browser chrome visible, height can be ~280-360px) */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) !important; }
+  body[data-mode="3"] #offroadHud { padding: 6px 10px 4px !important; }
+  .oh-top { min-height: 28px !important; }
+  .mode-btn { min-height: 28px !important; padding: 0 10px !important; font-size: 11px !important; }
+  .oh-speed-chip { padding: 2px 12px !important; }
+  .oh-speed-num { font-size: 20px !important; }
+  .oh-spec-pill { padding: 3px 9px !important; font-size: 10px !important; }
+  .oh-alert-banner { padding: 2px 10px !important; margin: 2px 4px !important; font-size: 11px !important; }
+  .oh-deg-top { font-size: 30px !important; }
+  .oh-deg-unit { font-size: 18px !important; }
+  .oh-deg-dir { font-size: 11px !important; }
+  .oh-lbl { font-size: 11px !important; }
+  .oh-state { font-size: 10px !important; padding: 1px 7px !important; }
+  .oh-bottom { padding: 2px 6px 0 !important; font-size: 10px !important; }
+  .oh-main { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) !important; }
+  .oh-gauge-svg {
+    height: 100% !important;
+    max-height: 135px !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+  .oh-ruler-svg {
+    height: 100% !important;
+    max-height: 165px !important;
+    width: 48px !important;
   }
 }
 
@@ -335,20 +371,24 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
   align-items: center;
   justify-content: center;
   min-height: 0;
+  min-width: 0;
   height: 100%;
+  overflow: hidden;
 }
 .oh-deg-top {
   font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
-  font-size: clamp(44px, 10vw, 60px);
+  font-size: clamp(34px, 8vw, 52px);
   line-height: 1;
   color: #e2f9ea;
   text-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
   font-variant-numeric: tabular-nums;
 }
 .oh-gauge-svg {
-  width: 100%;
-  max-width: 315px;
-  height: auto;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100% - 62px);
+  min-height: 0;
+  flex: 1 1 auto;
   display: block;
 }
 .oh-lbl-row {
@@ -585,9 +625,11 @@ body.hud-mode .cockpit {
   display: none;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 14px 12px;
-  background: rgba(7, 10, 13, 0.86);
+  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(7, 10, 13, 0.92);
   backdrop-filter: blur(8px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 body.show-menu .chrome-bar {
   display: flex;
@@ -1265,7 +1307,10 @@ body.layout-landscape .bubble-bar {
     <!-- Left: Speedometer -->
     <section class="panel speed-panel" id="speedPanel">
       <div class="panel-head">
-        <button type="button" class="mode-btn" id="modeBtnSpeed">⚙ 모드</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="mode-btn" id="modeBtnSpeed">≡ 모드</button>
+          <button type="button" class="mode-btn" id="zeroBtnSpeed" style="border-color:rgba(74,222,128,0.6);color:#bbf7d0;">0점</button>
+        </div>
         <div class="eco-lamp" id="ecoLamp"><span class="eco-bulb"></span><span id="ecoText">연비 대기</span></div>
       </div>
 
@@ -1332,8 +1377,9 @@ body.layout-landscape .bubble-bar {
     <!-- Mode 3: Pro Off-Road Digital Inclinometer HUD (LED arcs + QM6 limits) -->
     <section class="panel" id="offroadHud">
       <div class="oh-top">
-        <div class="oh-top-left">
+        <div class="oh-top-left" style="gap:6px;">
           <button type="button" class="mode-btn" id="modeBtnOffroad">≡ 모드</button>
+          <button type="button" class="mode-btn" id="zeroBtnOffroad" style="border-color:rgba(74,222,128,0.6);color:#bbf7d0;">0점</button>
         </div>
         <div class="oh-top-center">
           <div class="oh-speed-chip">
@@ -2119,13 +2165,28 @@ body.layout-landscape .bubble-bar {
   function applyFilteredAngles(nextRawRoll, nextRawPitch) {
     state.rawRoll = nextRawRoll;
     state.rawPitch = nextRawPitch;
-    const targetRoll = nextRawRoll - state.calibRoll;
-    const targetPitch = nextRawPitch - state.calibPitch;
-    // Smooth low-pass filter so driving vibration doesn't jitter numbers
-    const alpha = 0.2;
+    let targetRoll = nextRawRoll - state.calibRoll;
+    let targetPitch = nextRawPitch - state.calibPitch;
+    // Clamp extreme jumps and add deadzone so driving vibration doesn't jitter numbers
+    targetRoll = Math.max(-45, Math.min(45, targetRoll));
+    targetPitch = Math.max(-45, Math.min(45, targetPitch));
+    if (Math.abs(targetRoll) < 0.8) targetRoll = 0;
+    if (Math.abs(targetPitch) < 0.8) targetPitch = 0;
+    // Stronger smoothing filter (feels steady like a real Autool X95 inclinometer)
+    const alpha = 0.065;
     state.roll = state.roll + alpha * (targetRoll - state.roll);
     state.pitch = state.pitch + alpha * (targetPitch - state.pitch);
     render();
+  }
+
+  function detectRealOrientation() {
+    // Prefer real screen orientation angle (works in Chrome / Samsung Internet)
+    if (window.screen && screen.orientation && typeof screen.orientation.angle === 'number') {
+      const a = ((screen.orientation.angle % 360) + 360) % 360;
+      if (a === 90 || a === 270) return a === 90 ? 'landscape-left' : 'landscape-right';
+    }
+    if (window.innerWidth > window.innerHeight * 1.15) return 'landscape-left';
+    return 'portrait';
   }
 
   function onDeviceOrientation(e) {
@@ -2166,19 +2227,22 @@ body.layout-landscape .bubble-bar {
     setPill('tiltPill', 'tiltStatus', 'on', '중력센서 연동');
 
     // Normalized gravity vector -> accurate gimbal-lock-free Roll & Pitch
+    // Auto-detect real phone rotation so landscape mode never shows 45° sideways!
+    const orient = detectRealOrientation();
     let rawRoll = 0, rawPitch = 0;
-    if (state.mount === 'portrait') {
-      // Phone upright facing driver: y≈9.8, x=left/right, z=front/back tilt
-      rawRoll = Math.atan2(x, Math.max(0.001, Math.abs(y))) * 180 / Math.PI;
+    if (orient === 'landscape-left' || orient === 'landscape-right') {
+      // Phone held sideways facing driver: X is gravity vertical axis
+      const signX = orient === 'landscape-left' ? 1 : -1;
+      rawRoll = Math.atan2(y * signX, Math.max(0.5, Math.abs(x))) * 180 / Math.PI;
       rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
-    } else if (state.mount === 'landscape') {
-      // Phone sideways facing driver: x≈±9.8, y=left/right, z=front/back tilt
-      rawRoll = Math.atan2(y, Math.max(0.001, Math.abs(x))) * 180 / Math.PI;
-      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+    } else if (Math.abs(z) > Math.abs(y) * 1.6) {
+      // Phone lying mostly flat on dash/console
+      rawRoll = Math.atan2(x, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
+      rawPitch = Math.atan2(y, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
     } else {
-      // Lying flat on dash/console: z≈9.8
-      rawRoll = Math.atan2(x, Math.max(0.001, Math.abs(z))) * 180 / Math.PI;
-      rawPitch = Math.atan2(y, Math.sqrt(x * x + z * z)) * 180 / Math.PI;
+      // Phone upright facing driver: Y is gravity vertical axis
+      rawRoll = Math.atan2(x, Math.max(0.5, Math.abs(y))) * 180 / Math.PI;
+      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
     }
     applyFilteredAngles(rawRoll, rawPitch);
   }
@@ -2417,6 +2481,8 @@ body.layout-landscape .bubble-bar {
 
   $('startBtn').addEventListener('click', startSensors);
   $('zeroBtn').addEventListener('click', calibrateZero);
+  if ($('zeroBtnOffroad')) $('zeroBtnOffroad').addEventListener('click', (e) => { e.stopPropagation(); calibrateZero(); });
+  if ($('zeroBtnSpeed')) $('zeroBtnSpeed').addEventListener('click', (e) => { e.stopPropagation(); calibrateZero(); });
   $('resetBtn').addEventListener('click', resetStats);
   $('demoBtn').addEventListener('click', toggleDemo);
 
@@ -2448,7 +2514,24 @@ body.layout-landscape .bubble-bar {
     if (e.target === $('chromeBar')) document.body.classList.remove('show-menu');
   });
 
-  // Try Screen Wake Lock API so phone dims less while driving (silently ignored if unsupported in WebView)
+  // Update screen notice to match whether real motion sensor is live
+  const noticeBox = $('noticeBox');
+  if (noticeBox) {
+    noticeBox.innerHTML = '<strong>사용 안내:</strong> 일반 브라우저(GitHub 주소)에서는 <strong>실시간 중력(기울기) 센서</strong>가 바로 작동합니다. 거치한 뒤 평지에서 상단 <strong>0점</strong> 버튼만 한 번 눌러 주세요! (피클 앱 안에서는 보안상 GPS 경사 추정으로 자동 전환됩니다.)';
+  }
+  // Reset cached 0점 once if orientation flips between portrait and landscape
+  let lastOrient = detectRealOrientation();
+  window.addEventListener('resize', () => {
+    const next = detectRealOrientation();
+    if (next !== lastOrient) {
+      lastOrient = next;
+      state.calibRoll = 0;
+      state.calibPitch = 0;
+      state.roll = 0;
+      state.pitch = 0;
+      render();
+    }
+  });
   async function requestWakeLock() {
     try {
       if ('wakeLock' in navigator && navigator.wakeLock.request) {
