@@ -1812,11 +1812,11 @@ body.layout-landscape .bubble-bar {
     const rIn = 65, rOut = 92;
     let html = '';
     for (let i = 0; i < OH_SEGS; i++) {
-      // i=0 is near bottom-side (-5°), growing upward toward +55°? Let's fan cleanly from +48° down to -12°
-      const degFromHoriz = -38 + i * 5.8; // fans symmetrically down-to-up
+      // i=0 starts right above the 0° red line and climbs UPWARD to match the 10/20/30/40 ticks 1:1
+      const degVal = (i + 0.5) * 3.2; // 1.6° .. 36.8°
       const rad = (side === 'left')
-        ? ((180 - degFromHoriz) * Math.PI) / 180
-        : (degFromHoriz * Math.PI) / 180;
+        ? ((180 + degVal) * Math.PI) / 180
+        : (-degVal * Math.PI) / 180;
       const x1 = cx + Math.cos(rad) * rIn;
       const y1 = cy + Math.sin(rad) * rIn;
       const x2 = cx + Math.cos(rad) * rOut;
@@ -2234,15 +2234,16 @@ body.layout-landscape .bubble-bar {
       // Phone held sideways facing driver: X is gravity vertical axis
       const signX = orient === 'landscape-left' ? 1 : -1;
       rawRoll = Math.atan2(y * signX, Math.max(0.5, Math.abs(x))) * 180 / Math.PI;
-      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+      // Flip Z sign so downhill reads negative (내리막 ▼) and uphill reads positive (오르막 ▲)
+      rawPitch = -Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
     } else if (Math.abs(z) > Math.abs(y) * 1.6) {
       // Phone lying mostly flat on dash/console
       rawRoll = Math.atan2(x, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
-      rawPitch = Math.atan2(y, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
+      rawPitch = -Math.atan2(y, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
     } else {
       // Phone upright facing driver: Y is gravity vertical axis
       rawRoll = Math.atan2(x, Math.max(0.5, Math.abs(y))) * 180 / Math.PI;
-      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+      rawPitch = -Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
     }
     applyFilteredAngles(rawRoll, rawPitch);
   }
