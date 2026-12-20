@@ -262,33 +262,50 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
   margin-left: 0;
   white-space: nowrap;
 }
-@keyframes ohPulseRed {
-  0%, 100% { background: rgba(153, 27, 27, 0.85); border-color: #ef4444; box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
-  50% { background: rgba(127, 29, 29, 0.4); border-color: rgba(239, 68, 68, 0.35); box-shadow: none; }
+@keyframes ohLampBlinkYellow {
+  0%, 100% { background: #facc15; box-shadow: 0 0 12px #facc15, 0 0 22px rgba(250, 204, 21, 0.75); border-color: #fef08a; }
+  50% { background: rgba(250, 204, 21, 0.22); box-shadow: none; border-color: rgba(250, 204, 21, 0.3); }
 }
-.oh-alert-banner {
-  display: none;
-  margin: 4px 4px 2px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  border: 1.5px solid transparent;
-  flex: 0 0 auto;
+@keyframes ohLampBlinkRed {
+  0%, 100% { background: #ef4444; box-shadow: 0 0 14px #ef4444, 0 0 26px rgba(239, 68, 68, 0.85); border-color: #fecaca; }
+  50% { background: rgba(239, 68, 68, 0.2); box-shadow: none; border-color: rgba(239, 68, 68, 0.3); }
 }
-.oh-alert-banner.warn {
-  display: block;
-  background: rgba(120, 53, 15, 0.65);
-  border-color: #facc15;
-  color: #fef08a;
+.oh-top-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
 }
-.oh-alert-banner.danger {
-  display: block;
-  color: #fecaca;
-  animation: ohPulseRed 0.65s ease-in-out infinite;
+.oh-signal-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #070b11;
+  border: 1px solid #1e293b;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.75);
 }
+.oh-lamp {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #334155;
+  background: #172030;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.oh-lamp.green.on {
+  background: #22c55e;
+  border-color: #86efac;
+  box-shadow: 0 0 10px #22c55e, 0 0 18px rgba(34, 197, 94, 0.65);
+}
+.oh-lamp.yellow.on {
+  animation: ohLampBlinkYellow 0.85s ease-in-out infinite;
+}
+.oh-lamp.red.on {
+  animation: ohLampBlinkRed 0.45s ease-in-out infinite;
+}
+.oh-alert-banner { display: none !important; }
 
 .oh-speed-chip {
   display: inline-flex;
@@ -356,7 +373,9 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
   .oh-speed-chip { padding: 1px 12px !important; }
   .oh-speed-num { font-size: 20px !important; }
   .oh-spec-pill { padding: 2px 9px !important; font-size: 10px !important; }
-  .oh-alert-banner { padding: 2px 10px !important; margin: 1px 4px !important; font-size: 11px !important; }
+  .oh-top-center { gap: 3px !important; }
+  .oh-signal-bar { padding: 3px 10px !important; gap: 8px !important; }
+  .oh-lamp { width: 10px !important; height: 10px !important; }
   .oh-deg-row { margin-bottom: -2px !important; z-index: 4 !important; }
   .oh-deg-top { font-size: 26px !important; }
   .oh-deg-unit { font-size: 15px !important; }
@@ -1398,20 +1417,23 @@ body.layout-landscape .bubble-bar {
         <div class="oh-top-left" style="gap:6px;">
           <button type="button" class="mode-btn" id="modeBtnOffroad">≡ 모드</button>
           <button type="button" class="mode-btn" id="zeroBtnOffroad" style="border-color:rgba(74,222,128,0.6);color:#bbf7d0;">0점</button>
-          <button type="button" class="mode-btn" id="invertPitchBtn" style="border-color:rgba(148,163,184,0.5);color:#e2e8f0;" title="오르막/내리막 방향 반전">↕ 반전</button>
+          <button type="button" class="mode-btn" id="soundBtnOffroad" style="border-color:rgba(148,163,184,0.5);color:#cbd5e1;" title="기울기 경고음 켜기/끄기">🔇 소리</button>
         </div>
         <div class="oh-top-center">
           <div class="oh-speed-chip">
             <span class="oh-speed-num" id="ohSpeed">0</span>
             <span class="oh-speed-unit">KM/H</span>
           </div>
+          <div class="oh-signal-bar" aria-label="기울기 신호등">
+            <span class="oh-lamp green on" id="ohLampGreen" title="안전"></span>
+            <span class="oh-lamp yellow" id="ohLampYellow" title="주의"></span>
+            <span class="oh-lamp red" id="ohLampRed" title="위험"></span>
+          </div>
         </div>
         <div class="oh-top-right">
           <div class="oh-spec-pill">QM6 · 접근 <b>19°</b> · 이탈 <b>26°</b> · 지상고 <b>190mm</b></div>
         </div>
       </div>
-
-      <div class="oh-alert-banner" id="ohAlertBanner"></div>
 
       <div class="oh-main">
         <!-- Left: ROLL -->
@@ -1724,14 +1746,16 @@ body.layout-landscape .bubble-bar {
   const STORE_MOUNT = 'suv_gauge_mount_v1';
 
   const STORE_ECO = 'suv_gauge_eco_v1';
-  const STORE_INV_PITCH = 'suv_gauge_inv_pitch_v1';
+  const STORE_SOUND = 'suv_gauge_sound_v1';
   const state = {
     running: false,
     demo: false,
     hud: false,
     mount: localStorage.getItem(STORE_MOUNT) || 'portrait',
     ecoMode: localStorage.getItem(STORE_ECO) || 'national',
-    invertPitch: localStorage.getItem(STORE_INV_PITCH) === '1',
+    soundOn: localStorage.getItem(STORE_SOUND) === '1',
+    audioCtx: null,
+    lastBeep: 0,
     rawRoll: 0,
     rawPitch: 0,
     roll: 0,
@@ -2161,16 +2185,29 @@ body.layout-landscape .bubble-bar {
         if (pUnit) pUnit.style.color = '#4ade80';
       }
 
-      const ohBanner = $('ohAlertBanner');
-      if (ohBanner) {
-        ohBanner.className = ohLevel === 'danger' ? 'oh-alert-banner danger' : (ohLevel === 'warn' ? 'oh-alert-banner warn' : 'oh-alert-banner');
-        ohBanner.textContent = alertMsg;
+      const lg = $('ohLampGreen'), ly = $('ohLampYellow'), lr = $('ohLampRed');
+      if (lg && ly && lr) {
+        lg.className = 'oh-lamp green' + (ohLevel === 'safe' ? ' on' : '');
+        ly.className = 'oh-lamp yellow' + (ohLevel === 'warn' ? ' on' : '');
+        lr.className = 'oh-lamp red' + (ohLevel === 'danger' ? ' on' : '');
       }
 
-      // Vibrate early on danger in mode 3 (real driving)
-      if (ohLevel === 'danger' && document.body.dataset.mode === '3' && navigator.vibrate && Date.now() - state.lastVibe > 2200 && !state.demo) {
-        state.lastVibe = Date.now();
-        navigator.vibrate([150, 70, 150]);
+      // Vibrate & optional beep early on danger/warn in mode 3
+      const nowMs = Date.now();
+      if (ohLevel === 'danger' && document.body.dataset.mode === '3') {
+        if (navigator.vibrate && nowMs - state.lastVibe > 2200 && !state.demo) {
+          state.lastVibe = nowMs;
+          navigator.vibrate([150, 70, 150]);
+        }
+        if (state.soundOn && nowMs - state.lastBeep > 2000 && !state.demo) {
+          state.lastBeep = nowMs;
+          playBeep('danger');
+        }
+      } else if (ohLevel === 'warn' && document.body.dataset.mode === '3') {
+        if (state.soundOn && nowMs - state.lastBeep > 3500 && !state.demo) {
+          state.lastBeep = nowMs;
+          playBeep('warn');
+        }
       }
 
       ohHud.className = ohLevel === 'danger' ? 'panel danger-alert' : (ohLevel === 'warn' ? 'panel warn-alert' : 'panel');
@@ -2188,7 +2225,6 @@ body.layout-landscape .bubble-bar {
     state.rawPitch = nextRawPitch;
     let targetRoll = nextRawRoll - state.calibRoll;
     let targetPitch = nextRawPitch - state.calibPitch;
-    if (state.invertPitch) targetPitch = -targetPitch;
     // Clamp extreme jumps and add deadzone so driving vibration doesn't jitter numbers
     targetRoll = Math.max(-45, Math.min(45, targetRoll));
     targetPitch = Math.max(-45, Math.min(45, targetPitch));
@@ -2506,31 +2542,68 @@ body.layout-landscape .bubble-bar {
   $('zeroBtn').addEventListener('click', calibrateZero);
   if ($('zeroBtnOffroad')) $('zeroBtnOffroad').addEventListener('click', (e) => { e.stopPropagation(); calibrateZero(); });
   if ($('zeroBtnSpeed')) $('zeroBtnSpeed').addEventListener('click', (e) => { e.stopPropagation(); calibrateZero(); });
-  function syncInvertPitchBtn() {
-    const b = $('invertPitchBtn');
-    if (!b) return;
-    if (state.invertPitch) {
-      b.textContent = '↕ 반전ON';
-      b.style.borderColor = 'rgba(250,204,21,0.85)';
-      b.style.color = '#fde047';
-      b.style.background = 'rgba(250,204,21,0.14)';
+  function ensureAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!state.audioCtx) state.audioCtx = new AC();
+    if (state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume().catch(() => {});
+    }
+    return state.audioCtx;
+  }
+  function playTone(ctx, freq, startOffset, dur, vol) {
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+      gain.gain.setValueAtTime(vol, ctx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startOffset);
+      osc.stop(ctx.currentTime + startOffset + dur + 0.02);
+    } catch (_) {}
+  }
+  function playBeep(kind) {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    if (kind === 'danger') {
+      playTone(ctx, 1320, 0, 0.12, 0.22);
+      playTone(ctx, 1046, 0.16, 0.14, 0.22);
+    } else if (kind === 'warn') {
+      playTone(ctx, 880, 0, 0.14, 0.15);
     } else {
-      b.textContent = '↕ 반전';
-      b.style.borderColor = 'rgba(148,163,184,0.5)';
-      b.style.color = '#e2e8f0';
+      playTone(ctx, 660, 0, 0.08, 0.12);
+    }
+  }
+  function syncSoundBtn() {
+    const b = $('soundBtnOffroad');
+    if (!b) return;
+    if (state.soundOn) {
+      b.textContent = '🔊 소리';
+      b.style.borderColor = 'rgba(74,222,128,0.75)';
+      b.style.color = '#86efac';
+      b.style.background = 'rgba(34,197,94,0.16)';
+    } else {
+      b.textContent = '🔇 무음';
+      b.style.borderColor = 'rgba(148,163,184,0.45)';
+      b.style.color = '#cbd5e1';
       b.style.background = '';
     }
   }
-  syncInvertPitchBtn();
-  if ($('invertPitchBtn')) $('invertPitchBtn').addEventListener('click', (e) => {
+  syncSoundBtn();
+  if ($('soundBtnOffroad')) $('soundBtnOffroad').addEventListener('click', (e) => {
     e.stopPropagation();
-    state.invertPitch = !state.invertPitch;
-    localStorage.setItem(STORE_INV_PITCH, state.invertPitch ? '1' : '0');
-    state.pitch = -state.pitch;
-    syncInvertPitchBtn();
-    render();
-    if (typeof showToast === 'function') {
-      showToast(state.invertPitch ? '앞뒤(PITCH) 반전 ON' : '앞뒤(PITCH) 기본 방향');
+    state.soundOn = !state.soundOn;
+    localStorage.setItem(STORE_SOUND, state.soundOn ? '1' : '0');
+    syncSoundBtn();
+    if (state.soundOn) {
+      ensureAudioCtx();
+      playBeep('ok');
+      if (typeof showToast === 'function') showToast('경고음 켜짐 (주의·위험 시 알림)');
+    } else {
+      if (typeof showToast === 'function') showToast('경고음 무음');
     }
   });
   $('resetBtn').addEventListener('click', resetStats);
