@@ -227,13 +227,15 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
   top: 10px;
 }
 .oh-deg-row {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: baseline;
   justify-content: center;
   text-align: center;
-  gap: 3px;
-  margin-bottom: 2px;
+  gap: 2px;
+  margin-bottom: -2px;
+  z-index: 4;
 }
 .oh-deg-unit {
   font-family: "Barlow Condensed", Pretendard, sans-serif;
@@ -243,11 +245,14 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
   line-height: 1;
 }
 .oh-deg-dir {
-  font-size: 12px;
+  position: absolute;
+  left: calc(50% + 32px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11.5px;
   font-weight: 800;
   color: #94a3b8;
-  margin-left: 5px;
-  align-self: center;
+  margin-left: 0;
   white-space: nowrap;
 }
 @keyframes ohPulseRed {
@@ -337,31 +342,37 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
 }
 /* Real device landscape (browser chrome visible, height can be ~280-360px) */
 @media (orientation: landscape) and (max-height: 520px) {
-  body { padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) !important; }
-  body[data-mode="3"] #offroadHud { padding: 6px 10px 4px !important; }
-  .oh-top { min-height: 28px !important; }
-  .mode-btn { min-height: 28px !important; padding: 0 10px !important; font-size: 11px !important; }
-  .oh-speed-chip { padding: 2px 12px !important; }
+  body { padding: 3px 6px calc(3px + env(safe-area-inset-bottom)) !important; }
+  body[data-mode="3"] #offroadHud { padding: 4px 8px 3px !important; }
+  .oh-top { min-height: 26px !important; }
+  .mode-btn { min-height: 26px !important; padding: 0 9px !important; font-size: 11px !important; }
+  .oh-speed-chip { padding: 1px 12px !important; }
   .oh-speed-num { font-size: 20px !important; }
-  .oh-spec-pill { padding: 3px 9px !important; font-size: 10px !important; }
-  .oh-alert-banner { padding: 2px 10px !important; margin: 2px 4px !important; font-size: 11px !important; }
-  .oh-deg-top { font-size: 30px !important; }
-  .oh-deg-unit { font-size: 18px !important; }
-  .oh-deg-dir { font-size: 11px !important; }
-  .oh-lbl { font-size: 11px !important; }
-  .oh-state { font-size: 10px !important; padding: 1px 7px !important; }
-  .oh-bottom { padding: 2px 6px 0 !important; font-size: 10px !important; }
-  .oh-main { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) !important; }
+  .oh-spec-pill { padding: 2px 9px !important; font-size: 10px !important; }
+  .oh-alert-banner { padding: 2px 10px !important; margin: 1px 4px !important; font-size: 11px !important; }
+  .oh-deg-row { margin-bottom: -2px !important; z-index: 4 !important; }
+  .oh-deg-top { font-size: 26px !important; }
+  .oh-deg-unit { font-size: 15px !important; }
+  .oh-deg-dir {
+    font-size: 11px !important;
+    left: calc(50% + 28px) !important;
+  }
+  .oh-lbl-row { margin-top: 1px !important; gap: 6px !important; }
+  .oh-lbl { font-size: 12px !important; }
+  .oh-state { font-size: 10.5px !important; padding: 1px 7px !important; }
+  .oh-bottom { padding: 2px 6px 0 !important; font-size: 10.5px !important; }
+  .oh-main { grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr) !important; gap: 2px !important; }
   .oh-gauge-svg {
-    height: 100% !important;
-    max-height: 135px !important;
+    height: auto !important;
+    max-height: calc(100% - 48px) !important;
     width: auto !important;
-    max-width: 100% !important;
+    max-width: 98% !important;
+    flex: 1 1 auto !important;
   }
   .oh-ruler-svg {
-    height: 100% !important;
-    max-height: 165px !important;
-    width: 48px !important;
+    height: 92% !important;
+    max-height: 220px !important;
+    width: 52px !important;
   }
 }
 
@@ -377,7 +388,7 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
 }
 .oh-deg-top {
   font-family: "DSEG7 Classic", "Barlow Condensed", Pretendard, sans-serif;
-  font-size: clamp(34px, 8vw, 52px);
+  font-size: clamp(24px, 5vw, 32px);
   line-height: 1;
   color: #e2f9ea;
   text-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
@@ -444,8 +455,8 @@ body[data-mode="3"] #offroadHud.danger-alert { border-color: rgba(239, 68, 68, 0
 .oh-bottom b { color: #f8fafc; }
 .oh-limit-warn { color: #fde047; }
 .oh-limit-ok { color: #4ade80; }
-body.layout-landscape[data-mode="3"] .oh-gauge-svg { max-width: 300px; }
-body.layout-landscape[data-mode="3"] .oh-deg-top { font-size: 46px; }
+body.layout-landscape[data-mode="3"] .oh-gauge-svg { max-width: 340px; }
+body.layout-landscape[data-mode="3"] .oh-deg-top { font-size: 30px; }
 body.layout-landscape[data-mode="3"] .oh-main { grid-template-columns: 1fr 64px 1fr; }
 
 /* Mode 4: Electronic Compass + GPS Driving Info */
@@ -1380,6 +1391,7 @@ body.layout-landscape .bubble-bar {
         <div class="oh-top-left" style="gap:6px;">
           <button type="button" class="mode-btn" id="modeBtnOffroad">≡ 모드</button>
           <button type="button" class="mode-btn" id="zeroBtnOffroad" style="border-color:rgba(74,222,128,0.6);color:#bbf7d0;">0점</button>
+          <button type="button" class="mode-btn" id="invertPitchBtn" style="border-color:rgba(148,163,184,0.5);color:#e2e8f0;" title="오르막/내리막 방향 반전">↕ 반전</button>
         </div>
         <div class="oh-top-center">
           <div class="oh-speed-chip">
@@ -1402,7 +1414,7 @@ body.layout-landscape .bubble-bar {
             <span class="oh-deg-unit" id="ohRollUnit">°</span>
             <span class="oh-deg-dir" id="ohRollDir">수평</span>
           </div>
-          <svg class="oh-gauge-svg" viewBox="0 0 260 190" aria-label="오프로드 좌우 롤 계기판">
+          <svg class="oh-gauge-svg" viewBox="-10 0 280 196" aria-label="오프로드 좌우 롤 계기판">
             <g id="ohRollLedL"></g>
             <g id="ohRollLedR"></g>
             <g id="ohRollTicks"></g>
@@ -1448,7 +1460,7 @@ body.layout-landscape .bubble-bar {
             <span class="oh-deg-unit" id="ohPitchUnit">°</span>
             <span class="oh-deg-dir" id="ohPitchDir">평지</span>
           </div>
-          <svg class="oh-gauge-svg" viewBox="0 0 260 190" aria-label="오프로드 앞뒤 피치 계기판">
+          <svg class="oh-gauge-svg" viewBox="-10 0 280 196" aria-label="오프로드 앞뒤 피치 계기판">
             <g id="ohPitchLedL"></g>
             <g id="ohPitchLedR"></g>
             <g id="ohPitchTicks"></g>
@@ -1705,12 +1717,14 @@ body.layout-landscape .bubble-bar {
   const STORE_MOUNT = 'suv_gauge_mount_v1';
 
   const STORE_ECO = 'suv_gauge_eco_v1';
+  const STORE_INV_PITCH = 'suv_gauge_inv_pitch_v1';
   const state = {
     running: false,
     demo: false,
     hud: false,
     mount: localStorage.getItem(STORE_MOUNT) || 'portrait',
     ecoMode: localStorage.getItem(STORE_ECO) || 'national',
+    invertPitch: localStorage.getItem(STORE_INV_PITCH) === '1',
     rawRoll: 0,
     rawPitch: 0,
     roll: 0,
@@ -2167,6 +2181,7 @@ body.layout-landscape .bubble-bar {
     state.rawPitch = nextRawPitch;
     let targetRoll = nextRawRoll - state.calibRoll;
     let targetPitch = nextRawPitch - state.calibPitch;
+    if (state.invertPitch) targetPitch = -targetPitch;
     // Clamp extreme jumps and add deadzone so driving vibration doesn't jitter numbers
     targetRoll = Math.max(-45, Math.min(45, targetRoll));
     targetPitch = Math.max(-45, Math.min(45, targetPitch));
@@ -2234,16 +2249,16 @@ body.layout-landscape .bubble-bar {
       // Phone held sideways facing driver: X is gravity vertical axis
       const signX = orient === 'landscape-left' ? 1 : -1;
       rawRoll = Math.atan2(y * signX, Math.max(0.5, Math.abs(x))) * 180 / Math.PI;
-      // Flip Z sign so downhill reads negative (내리막 ▼) and uphill reads positive (오르막 ▲)
-      rawPitch = -Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+      // Positive Z sign matches real uphill on driver-facing dash mount (오르막 ▲)
+      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
     } else if (Math.abs(z) > Math.abs(y) * 1.6) {
       // Phone lying mostly flat on dash/console
       rawRoll = Math.atan2(x, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
-      rawPitch = -Math.atan2(y, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
+      rawPitch = Math.atan2(y, Math.max(0.5, Math.abs(z))) * 180 / Math.PI;
     } else {
       // Phone upright facing driver: Y is gravity vertical axis
       rawRoll = Math.atan2(x, Math.max(0.5, Math.abs(y))) * 180 / Math.PI;
-      rawPitch = -Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+      rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
     }
     applyFilteredAngles(rawRoll, rawPitch);
   }
@@ -2484,6 +2499,33 @@ body.layout-landscape .bubble-bar {
   $('zeroBtn').addEventListener('click', calibrateZero);
   if ($('zeroBtnOffroad')) $('zeroBtnOffroad').addEventListener('click', (e) => { e.stopPropagation(); calibrateZero(); });
   if ($('zeroBtnSpeed')) $('zeroBtnSpeed').addEventListener('click', (e) => { e.stopPropagation(); calibrateZero(); });
+  function syncInvertPitchBtn() {
+    const b = $('invertPitchBtn');
+    if (!b) return;
+    if (state.invertPitch) {
+      b.textContent = '↕ 반전ON';
+      b.style.borderColor = 'rgba(250,204,21,0.85)';
+      b.style.color = '#fde047';
+      b.style.background = 'rgba(250,204,21,0.14)';
+    } else {
+      b.textContent = '↕ 반전';
+      b.style.borderColor = 'rgba(148,163,184,0.5)';
+      b.style.color = '#e2e8f0';
+      b.style.background = '';
+    }
+  }
+  syncInvertPitchBtn();
+  if ($('invertPitchBtn')) $('invertPitchBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.invertPitch = !state.invertPitch;
+    localStorage.setItem(STORE_INV_PITCH, state.invertPitch ? '1' : '0');
+    state.pitch = -state.pitch;
+    syncInvertPitchBtn();
+    render();
+    if (typeof showToast === 'function') {
+      showToast(state.invertPitch ? '앞뒤(PITCH) 반전 ON' : '앞뒤(PITCH) 기본 방향');
+    }
+  });
   $('resetBtn').addEventListener('click', resetStats);
   $('demoBtn').addEventListener('click', toggleDemo);
 
